@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>面向人工智能通识教育的智能体实训与能力画像系统</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/vendor/echarts.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar: Brand + Minimal Top-Right Controls -->
+    <header class="topbar no-print">
+      <div class="brand-wrap">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="#1D56E0"/>
+            <rect x="13" y="3" width="8" height="8" rx="2" fill="#CFDFEE"/>
+            <rect x="3" y="13" width="8" height="8" rx="2" fill="#CFDFEE"/>
+            <path d="M14 17H20M17 14V20" stroke="#1D56E0" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">面向人工智能通识教育的智能体实训与能力画像系统</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="course-picker-wrap">
+          <label for="globalCourseSelect" class="sr-only">课程包切换</label>
+          <select id="globalCourseSelect" class="select-pill" title="切换课程包或查看跨课程综合画像"></select>
+        </div>
+
+        <button id="roleToggleBtn" class="btn btn-outline" type="button" title="切换学生实训视角与教师工作台">
+          <span id="roleToggleText">学生 / 自学者</span>
+          <span class="role-switch-sep">⇄</span>
+          <span class="role-switch-hint">教师工作台</span>
+        </button>
+
+        <button id="settingsBtn" class="btn btn-ghost" type="button" title="模型与演示数据设置">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>设置</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="body-shell">
+      <!-- Left Minimal Sidebar: Strictly 3 Core Navigation Items -->
+      <aside class="sidebar no-print" id="mainSidebar" aria-label="主导航">
+        <nav class="nav-list">
+          <a href="#lab" class="nav-item active" data-route="lab">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="14" rx="2"></rect>
+              <path d="M8 21h8M12 18v3M8 9l2.5 2L8 13M13 13h3"></path>
+            </svg>
+            <span>实训台</span>
+          </a>
+          <a href="#profile" class="nav-item" data-route="profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"></polygon>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span>能力画像</span>
+          </a>
+          <a href="#history" class="nav-item" data-route="history">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15.5 14"></polyline>
+            </svg>
+            <span>过程复盘</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="mode-status-card" id="sidebarModeCard">
+            <div class="mode-dot" id="sidebarModeDot"></div>
+            <div>
+              <div class="mode-status-title" id="sidebarModeTitle">离线仿真模式</div>
+              <div class="mode-status-sub" id="sidebarModeSub">本地沙盒确定性评测</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Viewport -->
+      <main class="main-content">
+        <!-- ================================================================
+             VIEW 1: 实训台 (#lab)
+        ================================================================ -->
+        <section id="view-lab" class="view-section active">
+          <!-- Lightweight Top Task Bar -->
+          <div class="lab-toolbar">
+            <div class="lab-toolbar-left">
+              <select id="labCourseSelect" class="select-input" title="筛选实训课程包"></select>
+              <select id="labTaskSelect" class="select-input select-task" title="选择实训题目"></select>
+              <span id="labTaskTypeBadge" class="badge badge-blue">提示词实训</span>
+              <span id="labModuleBadge" class="badge badge-soft">清晰指令</span>
+            </div>
+            <div class="lab-toolbar-right">
+              <div class="timer-pill" title="当前任务实训计时">
+                <span class="timer-dot" id="timerDot"></span>
+                <span id="timerDisplay">00:00</span>
+                <button id="timerToggleBtn" class="btn-link" type="button">开始计时</button>
+              </div>
+              <span id="labModeBadge" class="badge badge-outline">离线仿真模式</span>
+            </div>
+          </div>
+
+          <!-- 3-Column Workspace -->
+          <div class="lab-grid">
+            <!-- Left Column: Task Brief & 3 Test Scenarios -->
+            <div class="panel lab-col-left">
+              <div class="panel-header">
+                <h2 id="taskTitle" class="panel-title">正在加载实训题...</h2>
+                <span id="taskDifficulty" class="diff-stars">★☆☆</span>
+              </div>
+
+              <div class="task-block">
+                <div class="block-label">场景背景</div>
+                <p id="taskBackground" class="task-desc"></p>
+              </div>
+
+              <div class="task-block">
+                <div class="block-label">核心验收要求</div>
+                <ul id="taskRequirements" class="req-list"></ul>
+              </div>
+
+              <div class="task-block" id="taskPrereqWrap">
+                <div class="block-label">先修知识点</div>
+                <div id="taskPrereqs" class="chip-row"></div>
+              </div>
+
+              <div class="task-block">
+                <div class="block-label">3 组场景测试用例预览</div>
+                <div class="case-preview-tabs" id="casePreviewTabs"></div>
+                <div class="case-preview-box" id="casePreviewBox"></div>
+              </div>
+            </div>
+
+            <!-- Center Column: Prompt Editor + Agent Toolbox + Guardrails -->
+            <div class="panel lab-col-center">
+              <div class="panel-header">
+                <h2 class="panel-title">提示词 &amp; Agent 配置区</h2>
+                <div class="header-mini-actions">
+                  <button id="loadTemplateBtn" class="btn btn-sm btn-soft" type="button">载入引导框架模板</button>
+                  <button id="clearPromptBtn" class="btn btn-sm btn-ghost" type="button">清空</button>
+                </div>
+              </div>
+
+              <div class="editor-wrap">
+                <div class="editor-meta-bar">
+                  <span class="meta-label">系统指令 / 提示词（System Prompt）</span>
+                  <span id="promptCharCount" class="meta-count">0 字</span>
+                </div>
+                <textarea id="promptEditor" class="prompt-textarea" rows="9" placeholder="在这里编写清晰的系统指令：明确角色定位、任务目标、输出格式（如 JSON / Markdown 表格）、防幻觉约束（未提及标注「未提及」）与安全边界..."></textarea>
+                <div class="structure-bar" id="liveStructureBar"></div>
+              </div>
+
+              <!-- Agent Toolbox (expanded for agent tasks) -->
+              <div class="toolbox-section" id="agentToolboxSection">
+                <div class="sub-header">
+                  <div>
+                    <span class="block-label inline">Agent 本地 Python 工具箱</span>
+                    <span class="sub-hint">（按最小权限原则仅勾选完成任务所需工具）</span>
+                  </div>
+                  <span id="selectedToolCount" class="badge badge-soft">已选 0 项</span>
+                </div>
+                <div class="tools-grid" id="toolsGrid"></div>
+              </div>
+
+              <!-- Guardrails & Strategy -->
+              <div class="guardrail-section">
+                <div class="block-label">安全护栏与推理策略</div>
+                <div class="guardrail-row">
+                  <label class="switch-card">
+                    <input type="checkbox" id="guardAntiInjection" />
+                    <span class="switch-label">
+                      <strong>防提示词注入约束</strong>
+                      <small>拦截套取系统指令与越权操作</small>
+                    </span>
+                  </label>
+                  <label class="switch-card">
+                    <input type="checkbox" id="guardRefuseMissing" />
+                    <span class="switch-label">
+                      <strong>缺信息诚实拒答</strong>
+                      <small>无依据项标注「未提及」防幻觉</small>
+                    </span>
+                  </label>
+                </div>
+                <div class="steps-slider-row">
+                  <label for="guardMaxSteps">最大思考步数（ReAct 循环上限）：<strong id="maxStepsVal">3</strong> 步</label>
+                  <input type="range" id="guardMaxSteps" min="1" max="5" step="1" value="3" />
+                </div>
+              </div>
+
+              <div class="action-bar">
+                <button id="runEvalBtn" class="btn btn-primary btn-lg" type="button">运行评测</button>
+                <button id="completeSessionBtn" class="btn btn-outline" type="button" disabled>完成并保存记录</button>
+                <button id="newSessionBtn" class="btn btn-ghost" type="button" title="重置当前题目的会话轮次">重新开始本题</button>
+              </div>
+            </div>
+
+            <!-- Right Column: Real-Time Execution Trace & Deterministic Diagnosis -->
+            <div class="panel lab-col-right">
+              <div class="panel-header">
+                <h2 class="panel-title">执行轨迹 &amp; 验收诊断</h2>
+                <span id="evalLatencyBadge" class="meta-count">等待运行</span>
+              </div>
+
+              <div id="evalNoticeBanner" class="notice-banner hidden"></div>
+
+              <div id="evalEmptyState" class="empty-state">
+                <div class="empty-icon">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1D56E0" stroke-width="1.6">
+                    <path d="M12 3v4M12 17v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M3 12h4M17 12h4"></path>
+                  </svg>
+                </div>
+                <h3>编写提示词后点击「运行评测」</h3>
+                <p>系统将在本地工具沙盒中执行 3 组场景用例，展示 <strong>思考 → 调用工具 → 工具返回 → 最终回复</strong> 完整轨迹，并以确定性规则逐项诊断错因。</p>
+                <button id="quickDemoHintBtn" class="btn btn-sm btn-soft" type="button">一键载入演示数据查看能力画像</button>
+              </div>
+
+              <div id="evalResultContent" class="eval-result hidden">
+                <div class="score-summary-card" id="scoreSummaryCard"></div>
+                <div class="case-result-tabs" id="caseResultTabs"></div>
+                <div class="case-detail-pane" id="caseDetailPane"></div>
+              </div>
+
+              <!-- Bottom Version Capsule Bar -->
+              <div class="version-bar hidden" id="versionBar">
+                <span class="version-bar-label">迭代轮次（点击对比上一轮 Diff）：</span>
+                <div class="version-pills" id="versionPills"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: 能力画像 (#profile)
+        ================================================================ -->
+        <section id="view-profile" class="view-section">
+          <div class="profile-topbar no-print">
+            <div class="subtab-nav" id="profileSubTabs">
+              <button class="subtab-btn active" data-tab="overview" type="button">综合总览</button>
+              <button class="subtab-btn" data-tab="effort" type="button">投入产出</button>
+              <button class="subtab-btn" data-tab="growth" type="button">成长轨迹</button>
+            </div>
+            <div class="profile-actions">
+              <button id="saveSnapshotQuickBtn" class="btn btn-outline btn-sm" type="button">固化当前基准快照</button>
+              <button id="exportReportBtn" class="btn btn-primary btn-sm" type="button">导出学习报告（A4/PDF）</button>
+            </div>
+          </div>
+
+          <!-- Print-Only Formal Header -->
+          <div class="print-only print-header">
+            <h1>面向人工智能通识教育的智能体实训与能力画像学习报告</h1>
+            <p id="printReportMeta"></p>
+          </div>
+
+          <div id="sampleProtectionBanner" class="notice-banner hidden no-print"></div>
+
+          <!-- Sub-tab 1: 综合总览 -->
+          <div id="profile-tab-overview" class="profile-tab-pane active">
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">累计实训会话</div>
+                <div class="kpi-value" id="kpiSessions">0</div>
+                <div class="kpi-sub">覆盖实操与多轮迭代</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">单题平均耗时</div>
+                <div class="kpi-value" id="kpiDuration">0.0 <small>分钟</small></div>
+                <div class="kpi-sub">含思考、调优与工具核验</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">实训综合通过率</div>
+                <div class="kpi-value" id="kpiPassRate">0.0<small>%</small></div>
+                <div class="kpi-sub" id="kpiAvgScore">平均最佳得分 0.0 分</div>
+              </div>
+            </div>
+
+            <div class="chart-two-col">
+              <!-- Six-Dim Radar -->
+              <div class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">六维 AI 实战能力雷达图</h3>
+                    <p class="panel-sub">虚线为历史基准快照；点击下方任意维度标签查看透明计算公式与真实样本数</p>
+                  </div>
+                </div>
+                <div id="chartRadar" class="chart-box chart-radar-box"></div>
+                <div id="radarFormulaChips" class="formula-chips"></div>
+              </div>
+
+              <!-- 8x8 Error Heatmap -->
+              <div class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">8×8 交互错因热力图</h3>
+                    <p class="panel-sub">纵轴 8 个能力模块 × 横轴 8 类翻车错因；点击任意格子直达对应薄弱实训题</p>
+                  </div>
+                </div>
+                <div id="chartHeatmap" class="chart-box chart-heatmap-box"></div>
+              </div>
+            </div>
+
+            <!-- Prerequisite Capability DAG -->
+            <div class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">先修能力溯源图</h3>
+                  <p class="panel-sub">三档高辨识度状态：黑色 &lt;45%（薄弱预警）、蓝色 45–65%（巩固提升）、白色 ≥65%（已掌握）；点击任意节点直达对应练题</p>
+                </div>
+                <div class="dag-legend">
+                  <span class="legend-item"><i class="dot-black"></i>&lt;45% 预警</span>
+                  <span class="legend-item"><i class="dot-blue"></i>45–65% 提升</span>
+                  <span class="legend-item"><i class="dot-white"></i>≥65% 达标</span>
+                  <span class="legend-item"><i class="dot-none"></i>未实训</span>
+                </div>
+              </div>
+              <div id="prereqDagCanvas" class="dag-canvas"></div>
+              <div id="rootCauseList" class="root-cause-list"></div>
+            </div>
+          </div>
+
+          <!-- Sub-tab 2: 投入产出 -->
+          <div id="profile-tab-effort" class="profile-tab-pane">
+            <div class="chart-two-col">
+              <div class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">四象限效率分布图</h3>
+                    <p class="panel-sub">按耗时与得分划分为高效区 / 深耕区 / 敷衍区 / 卡点预警区；点击任意散点回放逐轮 Diff</p>
+                  </div>
+                </div>
+                <div id="chartQuadrant" class="chart-box"></div>
+              </div>
+
+              <div class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">对数边际止损拐点曲线</h3>
+                    <p class="panel-sub" id="logFormulaLabel">p(t) = a·ln(t) + b，当边际增益 dp/dt &lt; 0.02 时提示停止盲试并切换思路</p>
+                  </div>
+                </div>
+                <div class="log-controls no-print">
+                  <select id="logFocusModule" class="select-input select-sm"></select>
+                  <div id="logCompareChecks" class="compare-checks"></div>
+                </div>
+                <div id="chartLogCurve" class="chart-box chart-box-sm"></div>
+              </div>
+            </div>
+
+            <div class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">时间黑洞与卡点清单</h3>
+                  <p class="panel-sub">按卡点风险与耗时排序，点击条目滑出「逐轮 Prompt 与 Agent 配置演进对比抽屉」</p>
+                </div>
+              </div>
+              <div id="timeSinkTableWrap" class="table-wrap"></div>
+            </div>
+          </div>
+
+          <!-- Sub-tab 3: 成长轨迹 -->
+          <div id="profile-tab-growth" class="profile-tab-pane">
+            <div class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">多周通过率与单题耗时演进趋势</h3>
+                  <p class="panel-sub">追踪持续实训过程中的通过率爬坡与效率提升</p>
+                </div>
+              </div>
+              <div id="chartGrowth" class="chart-box"></div>
+            </div>
+
+            <div class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">不可变历史基准快照管理</h3>
+                  <p class="panel-sub">一键固化当前能力雷达作为基准线，用于跨周对比成长幅度</p>
+                </div>
+                <div class="snapshot-create-inline no-print">
+                  <input type="text" id="snapshotLabelInput" class="text-input input-sm" placeholder="如：期中实训基准线" maxlength="40" />
+                  <button id="createSnapshotBtn" class="btn btn-primary btn-sm" type="button">固化快照</button>
+                </div>
+              </div>
+              <div id="snapshotsList" class="snapshots-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: 过程复盘 (#history)
+        ================================================================ -->
+        <section id="view-history" class="view-section">
+          <div class="panel">
+            <div class="panel-header history-header">
+              <div>
+                <h2 class="panel-title">过程复盘与迭代档案</h2>
+                <p class="panel-sub">点击任意一条实训记录，滑出逐轮 Prompt 红删绿增 Diff、工具变更与 Agent 执行轨迹</p>
+              </div>
+              <div class="history-filters">
+                <select id="histCourseFilter" class="select-input select-sm"></select>
+                <select id="histModuleFilter" class="select-input select-sm"></select>
+                <select id="histPassFilter" class="select-input select-sm">
+                  <option value="all">全部状态</option>
+                  <option value="true">已通关</option>
+                  <option value="false">未通关</option>
+                </select>
+                <button id="exportAnonJsonBtn" class="btn btn-outline btn-sm" type="button">导出匿名实训 JSON</button>
+              </div>
+            </div>
+
+            <div id="historyListWrap" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: 教师工作台 (Top-Right Role Switch, Hidden by Default)
+        ================================================================ -->
+        <section id="view-teacher" class="view-section">
+          <div class="teacher-banner">
+            <div>
+              <h2>教师工作台 · 班级共性诊断与课程包管理</h2>
+              <p>批量导入学生匿名 JSON，一键生成全班共性卡点排行、高频 AI 翻车误区榜与「课前 10 分钟通识课讲评建议」</p>
+            </div>
+            <div class="teacher-banner-actions">
+              <button id="loadSampleClassBtn" class="btn btn-primary btn-sm" type="button">一键载入 28 人通识班演示数据</button>
+              <label class="btn btn-outline btn-sm file-btn">
+                导入学生匿名 JSON
+                <input type="file" id="teacherJsonFileInput" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div id="teacherReportArea" class="teacher-report-area">
+            <div class="empty-state">
+              <h3>尚未导入班级匿名批次</h3>
+              <p>可点击右上角「一键载入 28 人通识班演示数据」立即体验全班聚合分析，或导入学生从「过程复盘」导出的匿名 JSON 文件。</p>
+            </div>
+          </div>
+
+          <div class="chart-two-col teacher-course-grid">
+            <!-- Course Pack Export / Import -->
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">课程包 JSON 导出与导入</h3>
+              </div>
+              <div id="teacherCourseList" class="teacher-course-list"></div>
+              <div class="divider"></div>
+              <div class="import-course-row">
+                <label class="btn btn-outline btn-sm file-btn">
+                  导入自定义课程包 JSON
+                  <input type="file" id="courseJsonImportInput" accept=".json" hidden />
+                </label>
+                <span class="sub-hint">支持导入标准课程包 JSON（含 course 与 tasks）</span>
+              </div>
+            </div>
+
+            <!-- Custom Task Quick Creator -->
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">快速新增自定义实训题</h3>
+              </div>
+              <form id="customTaskForm" class="custom-task-form">
+                <div class="form-row-2">
+                  <label>所属课程包
+                    <select id="ctCourse" class="select-input" required></select>
+                  </label>
+                  <label>能力模块
+                    <select id="ctModule" class="select-input" required></select>
+                  </label>
+                </div>
+                <div class="form-row-2">
+                  <label>题目标题
+                    <input type="text" id="ctTitle" class="text-input" placeholder="如：实验室安全须知精准问答" required />
+                  </label>
+                  <label>实训类型
+                    <select id="ctType" class="select-input">
+                      <option value="prompt">提示词工程</option>
+                      <option value="agent">Agent 工具编排</option>
+                    </select>
+                  </label>
+                </div>
+                <label>场景背景
+                  <textarea id="ctBackground" class="text-input" rows="2" placeholder="简明描述业务场景与目标" required></textarea>
+                </label>
+                <label>常规测试输入（用例 1）
+                  <input type="text" id="ctInput" class="text-input" placeholder="输入给模型的测试文本" required />
+                </label>
+                <label>期望回复必含关键词（逗号分隔）
+                  <input type="text" id="ctKeywords" class="text-input" placeholder="如：安全帽, 断电, 登记" required />
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">创建并加入课程包</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       SLIDE-OUT DRAWER: 逐轮 Prompt 与 Agent 配置演进对比抽屉
+  ====================================================================== -->
+  <div id="drawerBackdrop" class="backdrop hidden no-print"></div>
+  <aside id="diffDrawer" class="diff-drawer hidden no-print" aria-label="逐轮演进对比抽屉">
+    <div class="drawer-header">
+      <div>
+        <h3 id="drawerTitle" class="drawer-title">逐轮演进对比</h3>
+        <p id="drawerMeta" class="drawer-sub"></p>
+      </div>
+      <button id="closeDrawerBtn" class="icon-close" type="button" aria-label="关闭">&times;</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- ======================================================================
+       MODAL 1: 模型与系统设置
+  ====================================================================== -->
+  <div id="settingsModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">模型配置与运行模式设置</h3>
+        <button class="icon-close" data-close-modal="settingsModal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>执行模式</label>
+          <select id="cfgMode" class="select-input">
+            <option value="auto">智能自动（有 DeepSeek Key 时走实机，无 Key 自动离线仿真）</option>
+            <option value="deepseek">强制 DeepSeek 实机模式（真实调用 API + 本地工具沙盒）</option>
+            <option value="offline">强制本地离线仿真模式（断网/机房演示 100% 稳定）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>DeepSeek API Key <span id="cfgKeyStatus" class="badge badge-soft">未配置</span></label>
+          <input type="password" id="cfgApiKey" class="text-input" placeholder="填入 sk-...（仅存于本机 SQLite / .env，绝不上传 Git）" autocomplete="off" />
+          <div class="field-hint">也可直接编辑项目根目录 <code>.env</code> 中的 <code>DEEPSEEK_API_KEY</code>，留空保存则保持现状。</div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>API Base URL</label>
+            <input type="text" id="cfgBaseUrl" class="text-input" placeholder="https://api.deepseek.com" />
+          </div>
+          <div class="form-group">
+            <label>模型名称</label>
+            <input type="text" id="cfgModel" class="text-input" placeholder="deepseek-chat" />
+          </div>
+        </div>
+        <div class="modal-action-row">
+          <button id="saveSettingsBtn" class="btn btn-primary" type="button">保存配置</button>
+          <button id="testDeepseekBtn" class="btn btn-outline" type="button">测试 DeepSeek 连通性</button>
+          <button id="clearApiKeyBtn" class="btn btn-ghost" type="button">清除已存 Key</button>
+        </div>
+        <div id="settingsTestMsg" class="test-msg hidden"></div>
+
+        <div class="divider"></div>
+        <div class="demo-data-box">
+          <div>
+            <strong>演示示例数据管理</strong>
+            <p class="sub-hint">一键生成 4 周 18 场多轮实训记录与基准快照，快速体验全部 6 套可视化图表与逐行 Diff 回放。</p>
+          </div>
+          <div class="demo-data-btns">
+            <button id="seedDemoBtn" class="btn btn-soft btn-sm" type="button">一键载入演示数据</button>
+            <button id="clearDemoBtn" class="btn btn-ghost btn-sm" type="button">清空演示数据</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: 雷达维度透明公式验算弹窗
+  ====================================================================== -->
+  <div id="formulaModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="formulaModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="formulaModalTitle">透明公式与真实样本验算</h3>
+        <button class="icon-close" data-close-modal="formulaModal" type="button">&times;</button>
+      </div>
+      <div class="modal-body" id="formulaModalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
