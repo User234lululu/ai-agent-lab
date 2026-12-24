@@ -1104,15 +1104,16 @@
       });
     }
 
+    const isCompact = window.innerWidth <= 640;
     chart.setOption({
       tooltip: { ...TOOLTIP_BASE, trigger: "item" },
-      legend: { bottom: 0, textStyle: { color: "#3E5378", fontSize: 12 } },
+      legend: { bottom: 0, textStyle: { color: "#3E5378", fontSize: isCompact ? 11 : 12 } },
       radar: {
-        radius: "66%",
+        radius: isCompact ? "58%" : "66%",
         center: ["50%", "46%"],
         indicator: dims.map((d) => ({ name: d.name, max: 100 })),
         splitNumber: 4,
-        axisName: { color: "#0B1F44", fontSize: 12, fontWeight: 600 },
+        axisName: { color: "#0B1F44", fontSize: isCompact ? 11 : 12, fontWeight: 600 },
         splitLine: { lineStyle: { color: "#E1E7F0" } },
         splitArea: { areaStyle: { color: ["#FFFFFF", "#F6F8FC"] } },
         axisLine: { lineStyle: { color: "#CFDFEE" } },
@@ -1159,6 +1160,7 @@
       cell: c,
     }));
 
+    const isCompact = window.innerWidth <= 640;
     chart.setOption({
       tooltip: {
         ...TOOLTIP_BASE,
@@ -1171,17 +1173,19 @@
           `;
         },
       },
-      grid: { top: 10, right: 16, bottom: 70, left: 82 },
+      grid: isCompact
+        ? { top: 8, right: 8, bottom: 64, left: 66 }
+        : { top: 10, right: 16, bottom: 70, left: 82 },
       xAxis: {
         type: "category",
         data: hm.errors.map((e) => e.name),
-        axisLabel: { color: "#3E5378", fontSize: 11, rotate: 30, interval: 0 },
+        axisLabel: { color: "#3E5378", fontSize: isCompact ? 10 : 11, rotate: isCompact ? 38 : 30, interval: 0 },
         axisLine: { lineStyle: { color: "#CFDFEE" } },
       },
       yAxis: {
         type: "category",
         data: hm.modules.map((m) => m.name),
-        axisLabel: { color: "#0B1F44", fontSize: 11.5, fontWeight: 600 },
+        axisLabel: { color: "#0B1F44", fontSize: isCompact ? 10 : 11.5, fontWeight: 600 },
         axisLine: { lineStyle: { color: "#CFDFEE" } },
       },
       visualMap: {
@@ -2032,9 +2036,11 @@
 
   function bindEvents() {
     window.addEventListener("hashchange", handleHashChange);
-    window.addEventListener("resize", () => {
+    const onResize = () => {
       Object.values(state.charts).forEach((ch) => ch.resize());
-    });
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", () => setTimeout(onResize, 180));
 
     // Course selector on the left of task selector + synced profile selector
     function syncCourseSelection(courseId, reloadProfile = false) {

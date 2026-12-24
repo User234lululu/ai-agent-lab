@@ -270,6 +270,8 @@ window.ConceptExplorer = (() => {
             <button type="button" class="ce-layer-btn" data-layer="ext">工程延伸（MCP / Skill / 工作流等）</button>
           </div>
         </div>
+        <div id="ceMobilePills" class="ce-mobile-pills"></div>
+        <div class="mobile-scroll-hint">← 左右滑动查看全景图，或点上方标签切换概念 →</div>
         <div id="ceSvgWrap" class="ce-svg-wrap"></div>
       </div>
 
@@ -309,10 +311,24 @@ window.ConceptExplorer = (() => {
   }
 
   function updateVisuals() {
-    // Sync layer tabs
+    // Sync layer tabs & mobile quick-select concept pills
     document.querySelectorAll("#ceLayerTabs .ce-layer-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.layer === internal.activeLayer);
     });
+
+    const mobPills = document.getElementById("ceMobilePills");
+    if (mobPills) {
+      const list = internal.activeLayer === "core" ? CORE_CONCEPTS : EXT_CONCEPTS;
+      mobPills.innerHTML = list
+        .map(
+          (c) =>
+            `<button type="button" class="ce-mob-pill ${c.id === internal.activeId ? "active" : ""}" data-cid="${c.id}">${esc(c.short)}</button>`
+        )
+        .join("");
+      mobPills.querySelectorAll(".ce-mob-pill").forEach((btn) => {
+        btn.onclick = () => selectConcept(btn.dataset.cid);
+      });
+    }
 
     if (internal.activeLayer === "core") {
       renderCoreSvg();
