@@ -280,7 +280,6 @@
           <div class="profile-topbar no-print">
             <div class="subtab-nav" id="profileSubTabs">
               <button class="subtab-btn active" data-tab="overview" type="button">综合总览</button>
-              <button class="subtab-btn" data-tab="effort" type="button">投入产出</button>
               <button class="subtab-btn" data-tab="growth" type="button">成长轨迹</button>
             </div>
             <div class="profile-actions">
@@ -362,46 +361,7 @@
             </div>
           </div>
 
-          <!-- Sub-tab 2: 投入产出 -->
-          <div id="profile-tab-effort" class="profile-tab-pane">
-            <div class="chart-two-col">
-              <div class="panel chart-panel">
-                <div class="panel-header">
-                  <div>
-                    <h3 class="panel-title">四象限效率分布图</h3>
-                    <p class="panel-sub">按耗时与得分划分为高效区 / 深耕区 / 敷衍区 / 卡点预警区；点击任意散点回放逐轮 Diff</p>
-                  </div>
-                </div>
-                <div id="chartQuadrant" class="chart-box"></div>
-              </div>
-
-              <div class="panel chart-panel">
-                <div class="panel-header">
-                  <div>
-                    <h3 class="panel-title">对数边际止损拐点曲线</h3>
-                    <p class="panel-sub" id="logFormulaLabel">p(t) = a·ln(t) + b，当边际增益 dp/dt &lt; 0.02 时提示停止盲试并切换思路</p>
-                  </div>
-                </div>
-                <div class="log-controls no-print">
-                  <select id="logFocusModule" class="select-input select-sm"></select>
-                  <div id="logCompareChecks" class="compare-checks"></div>
-                </div>
-                <div id="chartLogCurve" class="chart-box chart-box-sm"></div>
-              </div>
-            </div>
-
-            <div class="panel chart-panel">
-              <div class="panel-header">
-                <div>
-                  <h3 class="panel-title">时间黑洞与卡点清单</h3>
-                  <p class="panel-sub">按卡点风险与耗时排序，点击条目滑出「逐轮 Prompt 与 Agent 配置演进对比抽屉」</p>
-                </div>
-              </div>
-              <div id="timeSinkTableWrap" class="table-wrap"></div>
-            </div>
-          </div>
-
-          <!-- Sub-tab 3: 成长轨迹 -->
+          <!-- Sub-tab 2: 成长轨迹 -->
           <div id="profile-tab-growth" class="profile-tab-pane">
             <div class="panel chart-panel">
               <div class="panel-header">

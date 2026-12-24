@@ -1084,9 +1084,6 @@
     renderRadarChart(data);
     renderHeatmapChart(data);
     renderPrereqDAG(data);
-    renderQuadrantChart(data);
-    renderLogControlsAndChart(data);
-    renderTimeSinkTable(data);
     renderGrowthChart(data);
     renderSnapshotsList(data);
 
@@ -2201,7 +2198,7 @@
       $("profileSubTabs").querySelectorAll(".subtab-btn").forEach((b) =>
         b.classList.toggle("active", b.dataset.tab === state.profileTab)
       );
-      ["overview", "effort", "growth"].forEach((t) =>
+      ["overview", "growth"].forEach((t) =>
         $(`profile-tab-${t}`).classList.toggle("active", t === state.profileTab)
       );
       setTimeout(() => Object.values(state.charts).forEach((ch) => ch.resize()), 50);
