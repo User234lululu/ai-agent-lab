@@ -325,14 +325,6 @@
     $("labModuleBadge").textContent = task.module_name;
 
     $("taskBackground").textContent = task.background;
-    if (task.prereq_modules && task.prereq_modules.length) {
-      $("taskPrereqWrap").classList.remove("hidden");
-      $("taskPrereqs").innerHTML = task.prereq_modules
-        .map((m) => `<span class="badge badge-soft">${escHtml(getModuleName(m))}</span>`)
-        .join("");
-    } else {
-      $("taskPrereqWrap").classList.add("hidden");
-    }
 
     const hasTools = (task.available_tools || []).length > 0;
     $("slashHintCard").classList.toggle("hidden", !hasTools);
@@ -349,8 +341,6 @@
     updateLiveStructure();
     $("guardAntiInjection").checked = false;
     $("guardRefuseMissing").checked = false;
-    $("guardMaxSteps").value = "3";
-    $("maxStepsVal").textContent = "3";
 
     $("labColRight").classList.add("hidden");
     $("labWorkspaceGrid").classList.add("no-results");
@@ -753,7 +743,7 @@
         guardrails: {
           anti_injection: $("guardAntiInjection").checked,
           refuse_missing_info: $("guardRefuseMissing").checked,
-          max_steps: Number($("guardMaxSteps").value),
+          max_steps: 4,
         },
         duration_sec: getElapsedSec(),
       };
@@ -2012,7 +2002,6 @@
 
     $("guardAntiInjection").addEventListener("change", updateLiveStructure);
     $("guardRefuseMissing").addEventListener("change", updateLiveStructure);
-    $("guardMaxSteps").addEventListener("input", (e) => ($("maxStepsVal").textContent = e.target.value));
 
     $("insertSkeletonBtn").onclick = () => {
       const hasTools = getTaskToolMetas().length > 0;
