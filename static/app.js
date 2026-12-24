@@ -191,7 +191,6 @@
     const isGeneral = state.selectedCourseId === "course_general";
     $("generalConceptView").classList.toggle("hidden", !isGeneral);
     $("labWorkspaceGrid").classList.toggle("hidden", isGeneral);
-    $("generalProgressBadge").classList.toggle("hidden", !isGeneral);
 
     $("labTaskSelect").classList.toggle("hidden", isGeneral);
     $("labTaskTypeBadge").classList.toggle("hidden", isGeneral);

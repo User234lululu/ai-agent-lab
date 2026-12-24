@@ -314,11 +314,6 @@ window.ConceptExplorer = (() => {
       b.classList.toggle("active", b.dataset.layer === internal.activeLayer);
     });
 
-    const badge = document.getElementById("generalProgressBadge");
-    if (badge) {
-      badge.textContent = `已探索概念 ${internal.visited.size} / ${ALL_CONCEPTS.length}`;
-    }
-
     if (internal.activeLayer === "core") {
       renderCoreSvg();
     } else {
