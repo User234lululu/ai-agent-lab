@@ -1646,6 +1646,39 @@ textarea.text-input {
   gap: 8px;
 }
 
+.role-segment {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+
+.role-seg-btn {
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.role-seg-btn:hover {
+  color: var(--ink);
+}
+
+.role-seg-btn.active {
+  background: var(--white);
+  color: var(--accent);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
 .toast {
   position: fixed;
   bottom: 22px;

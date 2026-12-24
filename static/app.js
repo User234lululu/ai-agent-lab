@@ -152,7 +152,6 @@
 
   function populateCourseSelectors() {
     const globalSel = $("globalCourseSelect");
-    const labCourseSel = $("labCourseSelect");
     const histCourseSel = $("histCourseFilter");
     const ctCourseSel = $("ctCourse");
 
@@ -163,9 +162,6 @@
 
     globalSel.innerHTML = allOpt + courseOpts;
     globalSel.value = state.selectedCourseId;
-
-    labCourseSel.innerHTML = `<option value="all">全部课程包</option>` + courseOpts;
-    labCourseSel.value = state.selectedCourseId;
 
     histCourseSel.innerHTML = `<option value="all">全部课程</option>` + courseOpts;
     ctCourseSel.innerHTML = courseOpts;
@@ -182,7 +178,7 @@
   }
 
   function populateLabTasks(preferredTaskId = null) {
-    const cid = $("labCourseSelect").value;
+    const cid = state.selectedCourseId || "all";
     const filtered = cid === "all" ? state.tasks : state.tasks.filter((t) => t.course_id === cid);
     const sel = $("labTaskSelect");
     sel.innerHTML = filtered
@@ -225,7 +221,8 @@
       if (tid) {
         const target = state.tasks.find((t) => t.id === tid);
         if (target) {
-          $("labCourseSelect").value = target.course_id;
+          state.selectedCourseId = target.course_id;
+          $("globalCourseSelect").value = target.course_id;
           populateLabTasks(tid);
         }
       } else if (!state.currentTask && state.tasks.length > 0) {
@@ -247,13 +244,16 @@
     });
   }
 
+  function syncRoleSegmentUI() {
+    document.querySelectorAll("#settingsRoleSegment .role-seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.role === state.role);
+    });
+  }
+
   function setRole(role, loadTeacher = true) {
     state.role = role;
-    const btn = $("roleToggleBtn");
     const isTeacher = role === "teacher";
-    btn.classList.toggle("active-role", isTeacher);
-    $("roleToggleText").textContent = isTeacher ? "教师工作台（当前）" : "学生 / 自学者";
-    btn.querySelector(".role-switch-hint").textContent = isTeacher ? "返回学生端" : "教师工作台";
+    syncRoleSegmentUI();
     $("mainSidebar").classList.toggle("hidden", isTeacher);
 
     if (isTeacher) {
@@ -1539,6 +1539,7 @@
   async function openSettingsModal() {
     try {
       const cfg = await api("/api/settings");
+      syncRoleSegmentUI();
       $("cfgMode").value = cfg.execution_mode || "auto";
       $("cfgBaseUrl").value = cfg.deepseek_base_url || "https://api.deepseek.com";
       syncModelSelectorUI(cfg.deepseek_model || "deepseek-flash");
@@ -1622,10 +1623,9 @@
       Object.values(state.charts).forEach((ch) => ch.resize());
     });
 
-    // Global course switcher
+    // Global course switcher (single source of truth in top bar)
     $("globalCourseSelect").onchange = (e) => {
       state.selectedCourseId = e.target.value;
-      $("labCourseSelect").value = state.selectedCourseId;
       populateLabTasks();
       if (state.route === "profile") loadProfileDashboard();
       if (state.route === "history") {
@@ -1634,16 +1634,21 @@
       }
     };
 
-    $("labCourseSelect").onchange = () => {
-      state.selectedCourseId = $("labCourseSelect").value;
-      $("globalCourseSelect").value = state.selectedCourseId;
-      populateLabTasks();
-    };
-
     $("labTaskSelect").onchange = (e) => loadTask(e.target.value);
 
-    // Role switch
-    $("roleToggleBtn").onclick = () => setRole(state.role === "student" ? "teacher" : "student");
+    // Role switch inside Settings modal + exit shortcut in Teacher banner
+    $("settingsRoleSegment").onclick = (e) => {
+      const btn = e.target.closest(".role-seg-btn");
+      if (!btn) return;
+      const targetRole = btn.dataset.role;
+      setRole(targetRole);
+      $("settingsModal").classList.add("hidden");
+      showToast(targetRole === "teacher" ? "已切换至教师工作台" : "已切换至学生 / 自学者视角");
+    };
+    $("exitTeacherBtn").onclick = () => {
+      setRole("student");
+      showToast("已返回学生 / 自学者视角");
+    };
 
     // Lab actions
     $("timerToggleBtn").onclick = () => (state.timerRunning ? pauseTimer() : startTimer());

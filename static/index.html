@@ -31,13 +31,7 @@
           <select id="globalCourseSelect" class="select-pill" title="切换课程包或查看跨课程综合画像"></select>
         </div>
 
-        <button id="roleToggleBtn" class="btn btn-outline" type="button" title="切换学生实训视角与教师工作台">
-          <span id="roleToggleText">学生 / 自学者</span>
-          <span class="role-switch-sep">⇄</span>
-          <span class="role-switch-hint">教师工作台</span>
-        </button>
-
-        <button id="settingsBtn" class="btn btn-ghost" type="button" title="模型与演示数据设置">
+        <button id="settingsBtn" class="btn btn-ghost" type="button" title="身份切换、模型与演示数据设置">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -94,7 +88,6 @@
           <!-- Lightweight Top Task Bar -->
           <div class="lab-toolbar">
             <div class="lab-toolbar-left">
-              <select id="labCourseSelect" class="select-input" title="筛选实训课程包"></select>
               <select id="labTaskSelect" class="select-input select-task" title="选择实训题目"></select>
               <span id="labTaskTypeBadge" class="badge badge-blue">提示词实训</span>
               <span id="labModuleBadge" class="badge badge-soft">清晰指令</span>
@@ -434,6 +427,7 @@
                 导入学生匿名 JSON
                 <input type="file" id="teacherJsonFileInput" accept=".json" hidden />
               </label>
+              <button id="exitTeacherBtn" class="btn btn-ghost btn-sm" type="button">返回学生视角</button>
             </div>
           </div>
 
@@ -525,10 +519,18 @@
   <div id="settingsModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="settingsModalTitle">模型配置与运行模式设置</h3>
+        <h3 id="settingsModalTitle">系统设置与身份切换</h3>
         <button class="icon-close" data-close-modal="settingsModal" type="button">&times;</button>
       </div>
       <div class="modal-body">
+        <div class="form-group">
+          <label>使用身份</label>
+          <div class="role-segment" id="settingsRoleSegment">
+            <button type="button" class="role-seg-btn active" data-role="student">学生 / 自学者</button>
+            <button type="button" class="role-seg-btn" data-role="teacher">教师工作台</button>
+          </div>
+        </div>
+        <div class="divider"></div>
         <div class="form-group">
           <label>执行模式</label>
           <select id="cfgMode" class="select-input">
