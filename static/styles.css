@@ -1620,6 +1620,8 @@ textarea.text-input {
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .test-msg.ok { background: var(--pass-bg); color: var(--pass); border: 1px solid #B7E4CE; }

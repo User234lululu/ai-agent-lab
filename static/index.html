@@ -549,7 +549,11 @@
           </div>
           <div class="form-group">
             <label>模型名称</label>
-            <input type="text" id="cfgModel" class="text-input" placeholder="deepseek-chat" />
+            <input type="text" id="cfgModel" class="text-input" list="deepseekModelList" placeholder="deepseek-flash" />
+            <datalist id="deepseekModelList">
+              <option value="deepseek-flash">deepseek-flash（快速/高性价比，推荐实训）</option>
+              <option value="deepseek-v4-pro">deepseek-v4-pro（强推理/复杂编排）</option>
+            </datalist>
           </div>
         </div>
         <div class="modal-action-row">

@@ -178,7 +178,7 @@ def get_runtime_settings(include_secret: bool = False) -> Dict[str, Any]:
     ).strip()
     model = (
         db_map.get("deepseek_model")
-        or os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
+        or os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
     ).strip()
     execution_mode = db_map.get("execution_mode", "auto")
 

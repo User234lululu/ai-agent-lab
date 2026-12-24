@@ -1520,7 +1520,7 @@
       const cfg = await api("/api/settings");
       $("cfgMode").value = cfg.execution_mode || "auto";
       $("cfgBaseUrl").value = cfg.deepseek_base_url || "https://api.deepseek.com";
-      $("cfgModel").value = cfg.deepseek_model || "deepseek-chat";
+      $("cfgModel").value = cfg.deepseek_model || "deepseek-flash";
       $("cfgApiKey").value = "";
       $("cfgKeyStatus").textContent = cfg.has_api_key ? `已配置 (${cfg.api_key_masked})` : "未配置";
       $("cfgKeyStatus").className = cfg.has_api_key ? "badge badge-pass" : "badge badge-soft";

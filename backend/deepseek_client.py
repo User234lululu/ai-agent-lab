@@ -41,7 +41,7 @@ async def run_case_deepseek(
     guardrails: Dict[str, Any],
     api_key: str,
     base_url: str = "https://api.deepseek.com",
-    model: str = "deepseek-chat",
+    model: str = "deepseek-flash",
 ) -> Tuple[str, List[Dict[str, Any]], List[str], List[Dict[str, Any]], int, int]:
     """Execute one test case against DeepSeek API with local sandbox tool calling.
 
