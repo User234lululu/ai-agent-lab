@@ -278,9 +278,8 @@
               <button class="subtab-btn" data-tab="growth" type="button">成长轨迹</button>
             </div>
             <div class="profile-actions">
-              <select id="profileCourseSelect" class="select-input select-sm" title="按课程包筛选能力画像"></select>
-              <button id="saveSnapshotQuickBtn" class="btn btn-outline btn-sm" type="button">固化当前基准快照</button>
-              <button id="exportReportBtn" class="btn btn-primary btn-sm" type="button">导出学习报告（A4/PDF）</button>
+              <select id="profileCourseSelect" class="select-input select-sm" title="按课程筛选能力画像"></select>
+              <button id="exportReportBtn" class="btn btn-primary btn-sm" type="button">导出学习报告</button>
             </div>
           </div>
 
@@ -318,7 +317,7 @@
                 <div class="panel-header">
                   <div>
                     <h3 class="panel-title">六维 AI 实战能力雷达图</h3>
-                    <p class="panel-sub">虚线为历史基准快照；点击下方任意维度标签查看透明计算公式与真实样本数</p>
+                    <p class="panel-sub">点击下方任意维度标签查看透明计算公式与真实样本数</p>
                   </div>
                 </div>
                 <div id="chartRadar" class="chart-box chart-radar-box"></div>
@@ -366,20 +365,6 @@
                 </div>
               </div>
               <div id="chartGrowth" class="chart-box"></div>
-            </div>
-
-            <div class="panel chart-panel">
-              <div class="panel-header">
-                <div>
-                  <h3 class="panel-title">不可变历史基准快照管理</h3>
-                  <p class="panel-sub">一键固化当前能力雷达作为基准线，用于跨周对比成长幅度</p>
-                </div>
-                <div class="snapshot-create-inline no-print">
-                  <input type="text" id="snapshotLabelInput" class="text-input input-sm" placeholder="如：期中实训基准线" maxlength="40" />
-                  <button id="createSnapshotBtn" class="btn btn-primary btn-sm" type="button">固化快照</button>
-                </div>
-              </div>
-              <div id="snapshotsList" class="snapshots-grid"></div>
             </div>
           </div>
         </section>

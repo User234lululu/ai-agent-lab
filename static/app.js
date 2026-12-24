@@ -1070,7 +1070,6 @@
     renderHeatmapChart(data);
     renderPrereqDAG(data);
     renderGrowthChart(data);
-    renderSnapshotsList(data);
 
     setTimeout(() => {
       Object.values(state.charts).forEach((ch) => ch.resize());
@@ -2189,8 +2188,6 @@
       setTimeout(() => Object.values(state.charts).forEach((ch) => ch.resize()), 50);
     };
 
-    $("saveSnapshotQuickBtn").onclick = () => createSnapshot();
-    $("createSnapshotBtn").onclick = () => createSnapshot();
     $("exportReportBtn").onclick = () => {
       Object.values(state.charts).forEach((ch) => ch.resize());
       setTimeout(() => window.print(), 120);
