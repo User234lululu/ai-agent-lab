@@ -85,6 +85,7 @@
             <div class="lab-toolbar-left">
               <label for="globalCourseSelect" class="sr-only">课程包切换</label>
               <select id="globalCourseSelect" class="select-input" title="选择课程包"></select>
+              <button id="trackSwitchBtn" class="btn btn-sm btn-soft hidden" type="button" title="切换个性化实训方向">方向：日常通识提效 ▾</button>
               <select id="labTaskSelect" class="select-input select-task hidden" title="选择实训题目"></select>
               <span id="labTaskTypeBadge" class="badge badge-blue hidden">提示词实训</span>
               <span id="labModuleBadge" class="badge badge-soft hidden">清晰指令</span>
@@ -96,6 +97,63 @@
 
           <!-- Visual Concept Explorer for 《人工智能通识入门》 -->
           <div id="generalConceptView" class="general-concept-view"></div>
+
+          <!-- Personalized Track Onboarding Picker for 《AI 提效初体验》 -->
+          <div id="practiceTrackPicker" class="track-picker-wrap hidden">
+            <div class="panel track-picker-panel">
+              <div class="track-picker-head">
+                <span class="badge badge-blue" style="margin-bottom:8px;">个性化实训定制</span>
+                <h2>开始前，先选一下你的学习目标</h2>
+                <p>不同背景需要掌握的 AI 能力重点不同——系统将按你的选择自动匹配题目清单与评测维度，随时可在顶部切换。</p>
+              </div>
+              <div class="track-grid" id="trackGrid">
+                <button type="button" class="track-card" data-track="general">
+                  <div class="track-card-top">
+                    <span class="badge badge-blue">推荐零基础</span>
+                    <span class="track-count">10 个日常场景</span>
+                  </div>
+                  <h3>日常通识提效</h3>
+                  <p class="track-audience">适合：普通学生、文理科初学者与日常办公用户</p>
+                  <ul class="track-points">
+                    <li>聚焦清晰表达目标、控制表格/JSON 格式、防止 AI 编造事实</li>
+                    <li>仅测「常规效果 + 防幻觉核查」，<strong>不考开发者向的提示词注入攻防</strong></li>
+                    <li>单次评测只需 2 组场景，响应更快更轻松</li>
+                  </ul>
+                  <span class="track-cta">按此方向开始 →</span>
+                </button>
+
+                <button type="button" class="track-card" data-track="agent">
+                  <div class="track-card-top">
+                    <span class="badge badge-soft">动手搭助手</span>
+                    <span class="track-count">8 个工具场景</span>
+                  </div>
+                  <h3>智能体工具实操</h3>
+                  <p class="track-audience">适合：想体验用 <code>/</code> 挂载工具搭建真实 Agent 的学习者</p>
+                  <ul class="track-points">
+                    <li>亲手挂载绩点计算器、课表查询、校规检索、隐私脱敏等本地工具</li>
+                    <li>聚焦「准确调用工具 + 缺信息诚实核验」核心闭环</li>
+                    <li>同样屏蔽复杂红队越狱测试，专注把工具用对用稳</li>
+                  </ul>
+                  <span class="track-cta">按此方向开始 →</span>
+                </button>
+
+                <button type="button" class="track-card" data-track="developer">
+                  <div class="track-card-top">
+                    <span class="badge badge-outline">全量挑战</span>
+                    <span class="track-count">全部 18 题</span>
+                  </div>
+                  <h3>全栈开发与安全攻防</h3>
+                  <p class="track-audience">适合：软件 / 计算机专业学生与生产级智能体开发者</p>
+                  <ul class="track-points">
+                    <li>完整开放全部提示词工程、多步工具串联与高危蜜罐防越权场景</li>
+                    <li>启用全量 3 组严苛测试：常规 + 防幻觉 + 提示词注入安全攻防</li>
+                    <li>对标真实线上 Agent 系统的鲁棒性与安全红线</li>
+                  </ul>
+                  <span class="track-cta">按此方向开始 →</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
           <!-- Hands-on Workspace (2-col before submission, 3-col after running eval) -->
           <div id="labWorkspaceGrid" class="lab-grid no-results hidden">
@@ -111,7 +169,7 @@
               </div>
 
               <div class="task-block">
-                <div class="block-label">3 组场景测试输入预览</div>
+                <div class="block-label" id="casePreviewLabel">场景测试输入预览</div>
                 <div class="case-preview-tabs" id="casePreviewTabs"></div>
                 <div class="case-preview-box" id="casePreviewBox"></div>
               </div>

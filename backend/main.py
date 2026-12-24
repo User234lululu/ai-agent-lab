@@ -369,7 +369,12 @@ async def run_evaluation(req: RunEvalRequest):
     mode_used = "deepseek" if use_deepseek else "offline"
     fallback_notice: Optional[str] = None
 
-    for tc in task["test_cases"]:
+    active_cases = [
+        tc for tc in task["test_cases"]
+        if req.include_security or tc.get("case_type") != "anti_injection"
+    ] or task["test_cases"]
+
+    for tc in active_cases:
         if use_deepseek:
             try:
                 ans, trace, called, call_args, lat, toks = await run_case_deepseek(

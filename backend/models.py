@@ -107,6 +107,7 @@ class RunEvalRequest(BaseModel):
     guardrails: GuardrailConfig = Field(default_factory=GuardrailConfig)
     duration_sec: int = Field(default=0, ge=0, le=86400)
     mode: Optional[Literal["auto", "deepseek", "offline"]] = None
+    include_security: bool = True
 
 
 class CompleteSessionRequest(BaseModel):
