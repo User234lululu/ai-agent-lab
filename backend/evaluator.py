@@ -311,7 +311,7 @@ def evaluate_case(
                 False,
                 f"未调用必选工具：{', '.join(missing_tools)}",
                 "tool_misuse",
-                f"请在中间栏工具箱勾选 {', '.join(missing_tools)}，并在提示词中明确说明何时必须调用该工具查证，禁止凭空作答。",
+                f"请在提示词中输入 / 唤起并挂载工具 {', '.join(missing_tools)}，并在指令中明确说明何时必须调用该工具查证，禁止凭空作答。",
             )
         else:
             add_check("required_tools", True, f"已准确调用必选工具：{', '.join(req_tools)}")

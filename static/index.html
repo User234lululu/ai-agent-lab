@@ -97,9 +97,9 @@
           <!-- Visual Concept Explorer for 《人工智能通识入门》 -->
           <div id="generalConceptView" class="general-concept-view"></div>
 
-          <!-- 3-Column Hands-on Workspace (for Agent & Workplace courses) -->
-          <div id="labWorkspaceGrid" class="lab-grid hidden">
-            <!-- Left Column: Task Brief & 3 Test Scenarios -->
+          <!-- Hands-on Workspace (2-col before submission, 3-col after running eval) -->
+          <div id="labWorkspaceGrid" class="lab-grid no-results hidden">
+            <!-- Left Column: Task Brief & 3 Test Scenarios (NO answer-leaking checklist) -->
             <div class="panel lab-col-left">
               <div class="panel-header">
                 <h2 id="taskTitle" class="panel-title">正在加载实训题...</h2>
@@ -111,53 +111,66 @@
                 <p id="taskBackground" class="task-desc"></p>
               </div>
 
-              <div class="task-block">
-                <div class="block-label">核心验收要求</div>
-                <ul id="taskRequirements" class="req-list"></ul>
-              </div>
-
               <div class="task-block" id="taskPrereqWrap">
                 <div class="block-label">先修知识点</div>
                 <div id="taskPrereqs" class="chip-row"></div>
               </div>
 
               <div class="task-block">
-                <div class="block-label">3 组场景测试用例预览</div>
+                <div class="block-label">3 组场景测试输入预览</div>
                 <div class="case-preview-tabs" id="casePreviewTabs"></div>
                 <div class="case-preview-box" id="casePreviewBox"></div>
               </div>
+
+              <div class="task-block hidden" id="slashHintCard">
+                <div class="ce-tip" style="font-size:12.5px;">
+                  <strong>工具调用提示：</strong>本任务支持本地沙盒工具，在右侧输入框键入 <code>/</code> 即可唤起工具选择与参数预览面板。
+                </div>
+              </div>
             </div>
 
-            <!-- Center Column: Prompt Editor + Agent Toolbox + Guardrails -->
+            <!-- Center Column: Modern Agent Composer with Slash-Command Tool Picker -->
             <div class="panel lab-col-center">
               <div class="panel-header">
-                <h2 class="panel-title">提示词 &amp; Agent 配置区</h2>
+                <div>
+                  <h2 class="panel-title">智能体指令编排台</h2>
+                  <p class="panel-sub" id="composerSubHint">编写清晰的系统指令，输入 <code>/</code> 呼出并预览可调用的本地工具</p>
+                </div>
                 <div class="header-mini-actions">
-                  <button id="loadTemplateBtn" class="btn btn-sm btn-soft" type="button">载入引导框架模板</button>
+                  <button id="insertSkeletonBtn" class="btn btn-sm btn-soft" type="button">插入结构骨架</button>
                   <button id="clearPromptBtn" class="btn btn-sm btn-ghost" type="button">清空</button>
                 </div>
               </div>
 
-              <div class="editor-wrap">
-                <div class="editor-meta-bar">
-                  <span class="meta-label">系统指令 / 提示词（System Prompt）</span>
+              <!-- Unified Modern Agent Composer -->
+              <div class="agent-composer" id="agentComposer">
+                <!-- Slash-Command Floating Popover with Live Tool Preview -->
+                <div id="slashMenu" class="slash-popover hidden" role="listbox" aria-label="工具命令选择">
+                  <div class="slash-list-pane">
+                    <div class="slash-pane-head">
+                      <span>可用工具命令（/）</span>
+                      <span class="slash-kbd">↑↓ 切换 · Enter 挂载</span>
+                    </div>
+                    <div id="slashListItems" class="slash-list-items"></div>
+                  </div>
+                  <div class="slash-preview-pane" id="slashPreviewPane"></div>
+                </div>
+
+                <textarea id="promptEditor" class="composer-textarea" rows="10" placeholder="输入系统提示词（角色定位、目标、格式规范、防幻觉与安全边界）…&#10;在支持工具的实训题中，键入 / 即可弹出工具面板并预览参数。"></textarea>
+
+                <!-- Mounted Tools & Quick Slash Footer -->
+                <div class="composer-footer">
+                  <div class="composer-tools-area">
+                    <button id="slashTriggerBtn" class="btn-slash-trigger hidden" type="button" title="插入 / 工具命令">
+                      <span>/</span> 工具
+                    </button>
+                    <div id="mountedToolsBar" class="mounted-tools-bar"></div>
+                  </div>
                   <span id="promptCharCount" class="meta-count">0 字</span>
                 </div>
-                <textarea id="promptEditor" class="prompt-textarea" rows="9" placeholder="在这里编写清晰的系统指令：明确角色定位、任务目标、输出格式（如 JSON / Markdown 表格）、防幻觉约束（未提及标注「未提及」）与安全边界..."></textarea>
-                <div class="structure-bar" id="liveStructureBar"></div>
               </div>
 
-              <!-- Agent Toolbox (expanded for agent tasks) -->
-              <div class="toolbox-section" id="agentToolboxSection">
-                <div class="sub-header">
-                  <div>
-                    <span class="block-label inline">Agent 本地 Python 工具箱</span>
-                    <span class="sub-hint">（按最小权限原则仅勾选完成任务所需工具）</span>
-                  </div>
-                  <span id="selectedToolCount" class="badge badge-soft">已选 0 项</span>
-                </div>
-                <div class="tools-grid" id="toolsGrid"></div>
-              </div>
+              <div class="structure-bar" id="liveStructureBar"></div>
 
               <!-- Guardrails & Strategy -->
               <div class="guardrail-section">
@@ -180,7 +193,7 @@
                 </div>
                 <div class="steps-slider-row">
                   <label for="guardMaxSteps">最大思考步数（ReAct 循环上限）：<strong id="maxStepsVal">3</strong> 步</label>
-                  <input type="range" id="guardMaxSteps" min="1" max="5" step="1" value="3" />
+                  <input type="range" id="guardMaxSteps" class="ce-range" min="1" max="5" step="1" value="3" />
                 </div>
               </div>
 
@@ -191,24 +204,18 @@
               </div>
             </div>
 
-            <!-- Right Column: Real-Time Execution Trace & Deterministic Diagnosis -->
-            <div class="panel lab-col-right">
+            <!-- Right Column: Hidden Until User Submits First Evaluation -->
+            <div class="panel lab-col-right hidden" id="labColRight">
               <div class="panel-header">
                 <h2 class="panel-title">执行轨迹 &amp; 验收诊断</h2>
-                <span id="evalLatencyBadge" class="meta-count">等待运行</span>
+                <span id="evalLatencyBadge" class="meta-count">评测中...</span>
               </div>
 
               <div id="evalNoticeBanner" class="notice-banner hidden"></div>
 
-              <div id="evalEmptyState" class="empty-state">
-                <div class="empty-icon">
-                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1D56E0" stroke-width="1.6">
-                    <path d="M12 3v4M12 17v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M3 12h4M17 12h4"></path>
-                  </svg>
-                </div>
-                <h3>编写提示词后点击「运行评测」</h3>
-                <p>系统将在本地工具沙盒中执行 3 组场景用例，展示 <strong>思考 → 调用工具 → 工具返回 → 最终回复</strong> 完整轨迹，并以确定性规则逐项诊断错因。</p>
-                <button id="quickDemoHintBtn" class="btn btn-sm btn-soft" type="button">一键载入演示数据查看能力画像</button>
+              <div id="evalRunningState" class="empty-state hidden">
+                <h3>正在执行 3 组场景测试…</h3>
+                <p>模型与本地工具沙盒正在运行，完成后将展示完整轨迹与逐项规则诊断。</p>
               </div>
 
               <div id="evalResultContent" class="eval-result hidden">

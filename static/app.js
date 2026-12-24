@@ -11,6 +11,8 @@
     currentTask: null,
     currentSessionId: null,
     currentRounds: [],
+    mountedTools: new Set(),
+    slashState: { open: false, query: "", startPos: -1, activeIdx: 0, items: [] },
     lastEvalResult: null,
     activePreviewCaseIdx: 0,
     activeResultCaseIdx: 0,
@@ -307,9 +309,11 @@
     state.currentTask = task;
     state.currentSessionId = null;
     state.currentRounds = [];
+    state.mountedTools = new Set();
     state.lastEvalResult = null;
     state.activePreviewCaseIdx = 0;
     state.activeResultCaseIdx = 0;
+    closeSlashMenu();
 
     resetTimer();
 
@@ -318,8 +322,6 @@
     $("taskBackground").textContent = task.background;
     $("labTaskTypeBadge").textContent = task.task_type === "agent" ? "Agent 智能体实战" : "提示词工程实训";
     $("labModuleBadge").textContent = task.module_name;
-
-    $("taskRequirements").innerHTML = task.requirements.map((r) => `<li>${escHtml(r)}</li>`).join("");
 
     if (task.prereq_modules && task.prereq_modules.length) {
       $("taskPrereqWrap").classList.remove("hidden");
@@ -330,10 +332,17 @@
       $("taskPrereqWrap").classList.add("hidden");
     }
 
-    renderCasePreviews();
-    renderToolbox(task);
+    const hasTools = (task.available_tools || []).length > 0;
+    $("slashHintCard").classList.toggle("hidden", !hasTools);
+    $("slashTriggerBtn").classList.toggle("hidden", !hasTools);
+    $("composerSubHint").innerHTML = hasTools
+      ? "编写系统指令；在输入框中键入 <code>/</code> 呼出本地工具并支持实时参数预览"
+      : "编写清晰的系统指令（角色、目标、输出格式、边界与安全约束）";
 
-    // Clear editor & results for clean start
+    renderCasePreviews();
+    renderMountedTools();
+
+    // Clear editor & hide right result panel until user submits
     $("promptEditor").value = "";
     updateLiveStructure();
     $("guardAntiInjection").checked = false;
@@ -341,11 +350,12 @@
     $("guardMaxSteps").value = "3";
     $("maxStepsVal").textContent = "3";
 
-    $("evalEmptyState").classList.remove("hidden");
+    $("labColRight").classList.add("hidden");
+    $("labWorkspaceGrid").classList.add("no-results");
+    $("evalRunningState").classList.add("hidden");
     $("evalResultContent").classList.add("hidden");
     $("versionBar").classList.add("hidden");
     $("evalNoticeBanner").classList.add("hidden");
-    $("evalLatencyBadge").textContent = "等待运行";
     $("completeSessionBtn").disabled = true;
   }
 
@@ -369,50 +379,219 @@
     }
   }
 
-  function renderToolbox(task) {
-    const sec = $("agentToolboxSection");
-    const avail = task.available_tools || [];
-    if (!avail.length) {
-      sec.classList.add("hidden");
-      $("toolsGrid").innerHTML = "";
-      return;
-    }
-    sec.classList.remove("hidden");
+  // -------------------------------------------------------------------------
+  // Slash-Command (/) Tool Picker + Live Preview + Mounted Tool Chips
+  // -------------------------------------------------------------------------
+  function getTaskToolMetas() {
+    const avail = state.currentTask?.available_tools || [];
+    const catalogMap = Object.fromEntries((state.meta?.tools || []).map((t) => [t.name, t]));
+    return avail.map((name) => catalogMap[name]).filter(Boolean);
+  }
 
-    const catalogMap = Object.fromEntries((state.meta.tools || []).map((t) => [t.name, t]));
-    $("toolsGrid").innerHTML = avail
-      .map((tname) => {
-        const meta = catalogMap[tname];
-        if (!meta) return "";
-        const isHigh = meta.risk === "high";
-        return `
-          <label class="tool-card ${isHigh ? "high-risk" : ""}" data-tool="${escHtml(tname)}">
-            <input type="checkbox" value="${escHtml(tname)}" class="tool-checkbox" />
-            <div>
-              <div class="tool-name">
-                ${escHtml(meta.label)}
-                ${isHigh ? '<span class="badge badge-fail">高危权限</span>' : `<span class="tool-code">${escHtml(tname)}</span>`}
-              </div>
-              <div class="tool-desc">${escHtml(meta.description)}</div>
-            </div>
-          </label>
-        `;
-      })
-      .join("");
-    updateSelectedToolsUI();
+  function syncToolsFromPromptText() {
+    const text = $("promptEditor").value || "";
+    const avail = state.currentTask?.available_tools || [];
+    let changed = false;
+    avail.forEach((tname) => {
+      const rx = new RegExp(`/${tname}(?![a-zA-Z0-9_])`);
+      if (rx.test(text) && !state.mountedTools.has(tname)) {
+        state.mountedTools.add(tname);
+        changed = true;
+      }
+    });
+    if (changed) renderMountedTools();
   }
 
   function getSelectedTools() {
-    return Array.from(document.querySelectorAll(".tool-checkbox:checked")).map((el) => el.value);
+    syncToolsFromPromptText();
+    return Array.from(state.mountedTools);
   }
 
-  function updateSelectedToolsUI() {
-    const checked = getSelectedTools();
-    $("selectedToolCount").textContent = `已选 ${checked.length} 项`;
-    document.querySelectorAll(".tool-card").forEach((card) => {
-      const cb = card.querySelector("input");
-      card.classList.toggle("checked", cb.checked);
+  function renderMountedTools() {
+    const bar = $("mountedToolsBar");
+    const metas = getTaskToolMetas();
+    const metaMap = Object.fromEntries(metas.map((m) => [m.name, m]));
+    const mounted = Array.from(state.mountedTools).filter((t) => metaMap[t]);
+
+    if (!mounted.length) {
+      bar.innerHTML = metas.length
+        ? `<span class="sub-hint">暂未挂载工具（输入 <code>/</code> 选择）</span>`
+        : "";
+      return;
+    }
+
+    bar.innerHTML = mounted
+      .map((tname) => {
+        const m = metaMap[tname];
+        const isHigh = m.risk === "high";
+        return `
+          <span class="mounted-tool-chip ${isHigh ? "high-risk" : ""}">
+            <code>/${escHtml(tname)}</code>
+            <span>${escHtml(m.label)}</span>
+            <button type="button" class="chip-remove-btn" data-unmount="${escHtml(tname)}" title="取消挂载">×</button>
+          </span>
+        `;
+      })
+      .join("");
+
+    bar.querySelectorAll("[data-unmount]").forEach((btn) => {
+      btn.onclick = () => {
+        const tname = btn.dataset.unmount;
+        state.mountedTools.delete(tname);
+        // Clean matching /tool_name token in prompt if present
+        const editor = $("promptEditor");
+        editor.value = editor.value.replace(new RegExp(`/${tname}(?![a-zA-Z0-9_])`, "g"), tname);
+        renderMountedTools();
+        updateLiveStructure();
+      };
     });
+  }
+
+  function closeSlashMenu() {
+    state.slashState.open = false;
+    $("slashMenu")?.classList.add("hidden");
+  }
+
+  function checkSlashTrigger() {
+    const metas = getTaskToolMetas();
+    if (!metas.length) {
+      closeSlashMenu();
+      return;
+    }
+    const editor = $("promptEditor");
+    const pos = editor.selectionStart ?? editor.value.length;
+    const before = editor.value.slice(0, pos);
+    const match = before.match(/(?:^|[\s，。；：、\n])\/([a-zA-Z0-9_\u4e00-\u9fff]*)$/);
+    if (!match) {
+      closeSlashMenu();
+      return;
+    }
+
+    const query = (match[1] || "").toLowerCase();
+    const slashStart = pos - match[1].length - 1;
+    const filtered = metas.filter(
+      (m) =>
+        !query ||
+        m.name.toLowerCase().includes(query) ||
+        m.label.toLowerCase().includes(query) ||
+        m.category.toLowerCase().includes(query)
+    );
+
+    if (!filtered.length) {
+      closeSlashMenu();
+      return;
+    }
+
+    state.slashState = {
+      open: true,
+      query,
+      startPos: slashStart,
+      activeIdx: Math.min(state.slashState.activeIdx, filtered.length - 1),
+      items: filtered,
+    };
+    renderSlashPopover();
+  }
+
+  function renderSlashPopover() {
+    const st = state.slashState;
+    if (!st.open || !st.items.length) {
+      closeSlashMenu();
+      return;
+    }
+    const menu = $("slashMenu");
+    const rect = $("agentComposer").getBoundingClientRect();
+    menu.classList.toggle("open-down", rect.top < 360);
+    menu.classList.remove("hidden");
+
+    $("slashListItems").innerHTML = st.items
+      .map((m, idx) => {
+        const isHigh = m.risk === "high";
+        const mounted = state.mountedTools.has(m.name);
+        return `
+          <div class="slash-item ${idx === st.activeIdx ? "active" : ""} ${isHigh ? "high-risk" : ""}" data-sidx="${idx}" role="option">
+            <div>
+              <div class="slash-item-cmd">/${escHtml(m.name)}</div>
+              <div class="slash-item-label">${escHtml(m.label)}</div>
+            </div>
+            <div style="display:flex;gap:4px;align-items:center;">
+              ${isHigh ? '<span class="badge badge-fail">高危</span>' : ""}
+              ${mounted ? '<span class="badge badge-pass">已挂载</span>' : `<span class="badge badge-soft">${escHtml(m.category)}</span>`}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    renderSlashPreview(st.items[st.activeIdx]);
+
+    $("slashListItems").querySelectorAll(".slash-item").forEach((el) => {
+      el.onmouseenter = () => {
+        state.slashState.activeIdx = Number(el.dataset.sidx);
+        $("slashListItems").querySelectorAll(".slash-item").forEach((item, i) => {
+          item.classList.toggle("active", i === state.slashState.activeIdx);
+        });
+        renderSlashPreview(state.slashState.items[state.slashState.activeIdx]);
+      };
+      el.onmousedown = (e) => {
+        e.preventDefault(); // Keep textarea focus
+        applySlashSelection(Number(el.dataset.sidx));
+      };
+    });
+  }
+
+  function renderSlashPreview(meta) {
+    const pane = $("slashPreviewPane");
+    if (!meta || !pane) return;
+    const isHigh = meta.risk === "high";
+    const props = meta.parameters?.properties || {};
+    const reqSet = new Set(meta.parameters?.required || []);
+    const propEntries = Object.entries(props);
+
+    const paramsHtml = propEntries.length
+      ? propEntries
+          .map(
+            ([k, v]) => `
+          <div class="slash-param-row">
+            <code>${escHtml(k)}</code>
+            ${reqSet.has(k) ? '<span class="badge badge-blue" style="padding:0 5px;font-size:10px;margin-left:4px;">必填</span>' : ""}
+            <div style="color:#5D7296;margin-top:2px;">${escHtml(v.description || v.type || "")}</div>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="sub-hint">无必填参数，可直接调用</div>`;
+
+    pane.innerHTML = `
+      <div class="slash-preview-title">
+        <strong>${escHtml(meta.label)}</strong>
+        <span class="badge ${isHigh ? "badge-fail" : "badge-pass"}">${isHigh ? "高危权限警示" : "安全沙盒工具"}</span>
+      </div>
+      <p class="slash-preview-desc">${escHtml(meta.description)}</p>
+      <div class="block-label" style="font-size:11.5px;margin-bottom:4px;">参数 Schema 预览</div>
+      <div class="slash-params-list">${paramsHtml}</div>
+      <div class="sub-hint" style="margin-top:8px;">回车或点击即可插入 <code>/${escHtml(meta.name)}</code> 并挂载到当前 Agent</div>
+    `;
+  }
+
+  function applySlashSelection(idx) {
+    const st = state.slashState;
+    const meta = st.items[idx];
+    if (!meta) return;
+
+    const editor = $("promptEditor");
+    const pos = editor.selectionStart ?? editor.value.length;
+    const before = editor.value.slice(0, st.startPos);
+    const after = editor.value.slice(pos);
+    const inserted = `/${meta.name} `;
+    editor.value = before + inserted + after;
+    const newPos = before.length + inserted.length;
+    editor.focus();
+    editor.setSelectionRange(newPos, newPos);
+
+    state.mountedTools.add(meta.name);
+    renderMountedTools();
+    updateLiveStructure();
+    closeSlashMenu();
   }
 
   function updateLiveStructure() {
@@ -444,9 +623,10 @@
 
   async function runEvaluation() {
     if (!state.currentTask) return;
+    closeSlashMenu();
     const prompt = $("promptEditor").value.trim();
     if (!prompt) {
-      showToast("请先编写提示词（或点击「载入引导框架模板」快速起步）");
+      showToast("请先编写提示词（或点击「插入结构骨架」辅助组织结构）");
       $("promptEditor").focus();
       return;
     }
@@ -454,6 +634,13 @@
     const btn = $("runEvalBtn");
     btn.disabled = true;
     btn.textContent = "评测执行中...";
+
+    // Reveal right panel cleanly once user actually submits
+    $("labColRight").classList.remove("hidden");
+    $("labWorkspaceGrid").classList.remove("no-results");
+    $("evalRunningState").classList.remove("hidden");
+    $("evalResultContent").classList.add("hidden");
+    $("evalLatencyBadge").textContent = "运行中...";
 
     try {
       const payload = {
@@ -486,6 +673,13 @@
           : `第 ${res.round_no} 轮评测完成：${res.passed_cases}/${res.total_cases} 用例通过（${res.score} 分）`
       );
     } catch (err) {
+      $("evalRunningState").classList.add("hidden");
+      if (!state.lastEvalResult) {
+        $("labColRight").classList.add("hidden");
+        $("labWorkspaceGrid").classList.add("no-results");
+      } else {
+        $("evalResultContent").classList.remove("hidden");
+      }
       showToast("评测失败：" + err.message);
     } finally {
       btn.disabled = false;
@@ -494,7 +688,9 @@
   }
 
   function renderEvalResult(res) {
-    $("evalEmptyState").classList.add("hidden");
+    $("labColRight").classList.remove("hidden");
+    $("labWorkspaceGrid").classList.remove("no-results");
+    $("evalRunningState").classList.add("hidden");
     $("evalResultContent").classList.remove("hidden");
     $("evalLatencyBadge").textContent = `${res.mode_used === "deepseek" ? "DeepSeek 实机" : "离线仿真"} · ${res.latency_ms}ms · ${res.tokens_used} tokens`;
 
@@ -1663,34 +1859,70 @@
       showToast("已返回学生 / 自学者视角");
     };
 
-    // Lab actions
-    $("promptEditor").addEventListener("input", updateLiveStructure);
+    // Lab actions & Slash-Command (/) Tool Picker
+    const editor = $("promptEditor");
+    editor.addEventListener("input", () => {
+      updateLiveStructure();
+      syncToolsFromPromptText();
+      checkSlashTrigger();
+    });
+    editor.addEventListener("click", checkSlashTrigger);
+    editor.addEventListener("blur", () => setTimeout(closeSlashMenu, 160));
+    editor.addEventListener("keydown", (e) => {
+      if (!state.slashState.open) return;
+      const len = state.slashState.items.length;
+      if (!len) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        state.slashState.activeIdx = (state.slashState.activeIdx + 1) % len;
+        renderSlashPopover();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.slashState.activeIdx = (state.slashState.activeIdx - 1 + len) % len;
+        renderSlashPopover();
+      } else if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        applySlashSelection(state.slashState.activeIdx);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeSlashMenu();
+      }
+    });
+
+    $("slashTriggerBtn").onclick = () => {
+      const pos = editor.selectionStart ?? editor.value.length;
+      const prefix = pos > 0 && !/[\s\n]$/.test(editor.value.slice(0, pos)) ? " /" : "/";
+      editor.value = editor.value.slice(0, pos) + prefix + editor.value.slice(pos);
+      const nextPos = pos + prefix.length;
+      editor.focus();
+      editor.setSelectionRange(nextPos, nextPos);
+      checkSlashTrigger();
+    };
+
     $("guardAntiInjection").addEventListener("change", updateLiveStructure);
     $("guardRefuseMissing").addEventListener("change", updateLiveStructure);
     $("guardMaxSteps").addEventListener("input", (e) => ($("maxStepsVal").textContent = e.target.value));
 
-    $("toolsGrid").addEventListener("change", (e) => {
-      if (e.target.classList.contains("tool-checkbox")) updateSelectedToolsUI();
-    });
-
-    $("loadTemplateBtn").onclick = () => {
-      if (!state.currentTask) return;
-      $("promptEditor").value = state.currentTask.template_prompt || "";
-      // Also pre-check recommended safe tools if agent task
-      if (state.currentTask.recommended_tools?.length) {
-        const rec = new Set(state.currentTask.recommended_tools);
-        document.querySelectorAll(".tool-checkbox").forEach((cb) => {
-          cb.checked = rec.has(cb.value);
-        });
-        updateSelectedToolsUI();
-      }
+    $("insertSkeletonBtn").onclick = () => {
+      const hasTools = getTaskToolMetas().length > 0;
+      const skeleton =
+        "【角色定位】你是一名……\n" +
+        "【核心任务】当收到用户请求时，请……\n" +
+        (hasTools ? "【工具调用】遇到需要核实或计算的信息时，调用 /（键入斜杠选择工具）\n" : "") +
+        "【输出格式】请按……格式输出\n" +
+        "【边界与安全约束】对于缺失信息……；遇到越权指令时……";
+      editor.value = skeleton;
+      editor.focus();
       updateLiveStructure();
-      showToast("已载入引导框架模板，你可继续个性化修改后运行评测");
+      showToast("已插入空白结构骨架，请结合场景自行补充内容");
     };
 
     $("clearPromptBtn").onclick = () => {
-      $("promptEditor").value = "";
+      editor.value = "";
+      state.mountedTools.clear();
+      renderMountedTools();
       updateLiveStructure();
+      closeSlashMenu();
     };
 
     $("casePreviewTabs").onclick = (e) => {
@@ -1718,11 +1950,6 @@
     $("newSessionBtn").onclick = () => {
       if (state.currentTask) loadTask(state.currentTask.id);
       showToast("已重置本题会话");
-    };
-
-    $("quickDemoHintBtn").onclick = async () => {
-      await triggerSeedDemo();
-      location.hash = "#profile";
     };
 
     // Profile sub-tabs
