@@ -13,7 +13,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 def analyze_prompt_structure(prompt: str, guardrails: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Analyze user prompt across 5 structural dimensions + safety clause."""
-    text = (prompt or "").strip()
+    raw = (prompt or "").strip()
+    # Ignore unfilled skeleton placeholder lines containing '……' or '...' so blank templates don't get false credit
+    effective_lines = [
+        ln for ln in raw.splitlines()
+        if not re.search(r"(……|\.\.\.|键入斜杠选择工具)", ln)
+    ]
+    text = "\n".join(effective_lines).strip()
     g = guardrails or {}
 
     has_role = bool(

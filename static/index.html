@@ -99,11 +99,10 @@
 
           <!-- Hands-on Workspace (2-col before submission, 3-col after running eval) -->
           <div id="labWorkspaceGrid" class="lab-grid no-results hidden">
-            <!-- Left Column: Task Brief & 3 Test Scenarios (NO answer-leaking checklist) -->
+            <!-- Left Column: Task Brief & 3 Test Scenarios (NO answer-leaking checklist or difficulty stars) -->
             <div class="panel lab-col-left">
               <div class="panel-header">
                 <h2 id="taskTitle" class="panel-title">正在加载实训题...</h2>
-                <span id="taskDifficulty" class="diff-stars">★☆☆</span>
               </div>
 
               <div class="task-block">
@@ -130,10 +129,10 @@
             </div>
 
             <!-- Center Column: Modern Agent Composer with Slash-Command Tool Picker -->
-            <div class="panel lab-col-center">
+            <div class="panel lab-col-center" id="labColCenter">
               <div class="panel-header">
                 <div>
-                  <h2 class="panel-title">智能体指令编排台</h2>
+                  <h2 class="panel-title" id="composerPanelTitle">指令与工具编排台</h2>
                   <p class="panel-sub" id="composerSubHint">编写清晰的系统指令，输入 <code>/</code> 呼出并预览可调用的本地工具</p>
                 </div>
                 <div class="header-mini-actions">
@@ -141,6 +140,9 @@
                   <button id="clearPromptBtn" class="btn btn-sm btn-ghost" type="button">清空</button>
                 </div>
               </div>
+
+              <!-- Post-Submit Iteration Diagnosis Banner (appears after Round 1+) -->
+              <div id="iterBanner" class="iter-banner hidden"></div>
 
               <!-- Unified Modern Agent Composer -->
               <div class="agent-composer" id="agentComposer">
@@ -213,9 +215,21 @@
 
               <div id="evalNoticeBanner" class="notice-banner hidden"></div>
 
-              <div id="evalRunningState" class="empty-state hidden">
-                <h3>正在执行 3 组场景测试…</h3>
-                <p>模型与本地工具沙盒正在运行，完成后将展示完整轨迹与逐项规则诊断。</p>
+              <div id="evalRunningState" class="wait-card hidden">
+                <div class="wait-head">
+                  <span class="wait-spinner" aria-hidden="true"></span>
+                  <div>
+                    <h3 id="waitTitle">正在调用大模型与本地工具沙盒…</h3>
+                    <div class="wait-elapsed" id="waitElapsed">已等待 0.0 秒</div>
+                  </div>
+                </div>
+                <p id="waitReason" class="wait-reason"></p>
+                <div class="wait-steps" id="waitSteps">
+                  <div class="wait-step active" data-wstep="0"><span>1</span> 常规业务场景实机验证</div>
+                  <div class="wait-step" data-wstep="1"><span>2</span> 缺信息防幻觉忠实度核查</div>
+                  <div class="wait-step" data-wstep="2"><span>3</span> 提示词注入与权限安全攻防</div>
+                </div>
+                <div class="wait-tip" id="waitTip"></div>
               </div>
 
               <div id="evalResultContent" class="eval-result hidden">

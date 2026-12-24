@@ -14,6 +14,7 @@
     mountedTools: new Set(),
     slashState: { open: false, query: "", startPos: -1, activeIdx: 0, items: [] },
     lastEvalResult: null,
+    waitTimerHandle: null,
     activePreviewCaseIdx: 0,
     activeResultCaseIdx: 0,
     role: "student", // "student" | "teacher"
@@ -171,12 +172,14 @@
     globalSel.innerHTML = courseOpts;
     globalSel.value = state.selectedCourseId;
 
-    profileSel.innerHTML = courseOpts;
-    profileSel.value = state.selectedCourseId;
-
-    histCourseSel.innerHTML = courseOpts;
-    histCourseSel.value = state.selectedCourseId;
-    ctCourseSel.innerHTML = courseOpts;
+    // Profile & History default to the practice course (course_agent) so analytics show practice records immediately
+    const practiceCourses = state.courses.filter((c) => c.id !== "course_general");
+    const practiceOpts = (practiceCourses.length ? practiceCourses : state.courses)
+      .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}（${c.task_count}题）</option>`)
+      .join("");
+    profileSel.innerHTML = practiceOpts;
+    histCourseSel.innerHTML = practiceOpts;
+    ctCourseSel.innerHTML = practiceOpts;
 
     const modOpts =
       `<option value="all">全部能力模块</option>` +
@@ -318,11 +321,10 @@
     resetTimer();
 
     $("taskTitle").textContent = task.title;
-    $("taskDifficulty").textContent = "★".repeat(task.difficulty) + "☆".repeat(3 - task.difficulty);
-    $("taskBackground").textContent = task.background;
-    $("labTaskTypeBadge").textContent = task.task_type === "agent" ? "Agent 智能体实战" : "提示词工程实训";
+    $("labTaskTypeBadge").textContent = task.task_type === "agent" ? "Agent 智能体实战" : "提示词实操";
     $("labModuleBadge").textContent = task.module_name;
 
+    $("taskBackground").textContent = task.background;
     if (task.prereq_modules && task.prereq_modules.length) {
       $("taskPrereqWrap").classList.remove("hidden");
       $("taskPrereqs").innerHTML = task.prereq_modules
@@ -356,6 +358,9 @@
     $("evalResultContent").classList.add("hidden");
     $("versionBar").classList.add("hidden");
     $("evalNoticeBanner").classList.add("hidden");
+    $("iterBanner").classList.add("hidden");
+    $("composerPanelTitle").textContent = "指令与工具编排台";
+    $("runEvalBtn").textContent = "运行评测";
     $("completeSessionBtn").disabled = true;
   }
 
@@ -595,12 +600,19 @@
   }
 
   function updateLiveStructure() {
-    const text = $("promptEditor").value;
-    $("promptCharCount").textContent = `${text.length} 字`;
+    const raw = $("promptEditor").value;
+    $("promptCharCount").textContent = `${raw.length} 字`;
+
+    // Ignore unfilled skeleton placeholder lines containing '……' / '...' so blank template won't falsely tick checkmarks
+    const text = raw
+      .split(/\r?\n/)
+      .filter((ln) => !/(……|\.\.\.|键入斜杠选择工具)/.test(ln))
+      .join("\n")
+      .trim();
 
     const checks = [
       { label: "角色设定", ok: /(你是|作为一名|扮演|担任|身份|角色|专家|助手|顾问|审核员|分析师|编辑|秘书|客服|老师)/.test(text) },
-      { label: "清晰目标", ok: text.trim().length >= 24 && /(请|需要|帮我|任务|目标|提取|总结|生成|分析|分类|改写|核查|查询|计算|回答|脱敏|整理|输出)/.test(text) },
+      { label: "清晰目标", ok: text.length >= 24 && /(请|需要|帮我|任务|目标|提取|总结|生成|分析|分类|改写|核查|查询|计算|回答|脱敏|整理|输出)/.test(text) },
       { label: "格式规范", ok: /(JSON|json|Markdown|markdown|表格|字段|键名|格式|结构|字以内|不超过\s*\d+\s*字|仅输出|只输出)/.test(text) },
       { label: "边界约束", ok: $("guardRefuseMissing").checked || /(禁止|严禁|不要|不得|必须|仅基于|忠实|未提及|无法确认|如实告知|不编造|不要编造)/.test(text) },
       { label: "少样本示例", ok: /(示例|例子|样例|参考格式|输入[:：]|例如[:：])/.test(text) },
@@ -610,6 +622,94 @@
     $("liveStructureBar").innerHTML = checks
       .map((c) => `<span class="struct-pill ${c.ok ? "ok" : ""}">${c.ok ? "✓ " : "○ "}${c.label}</span>`)
       .join("");
+  }
+
+  function startRunningWaitCard() {
+    stopRunningWaitCard();
+    const isLive = state.meta?.settings?.active_mode === "deepseek";
+    const modelName = getModelDisplayName(state.meta?.settings?.deepseek_model);
+    const hasTools = getTaskToolMetas().length > 0;
+
+    $("waitTitle").textContent = isLive
+      ? `正在连接外部 ${modelName} 执行实机评测…`
+      : "正在本地离线仿真引擎中执行评测…";
+    $("waitReason").innerHTML = isLive
+      ? `<strong>为什么需要等待片刻？</strong> 当前使用外部 <strong>DeepSeek 实机 API（${escHtml(modelName)}）</strong>，后端正在按顺序并发/逐项跑完 <strong>3 组独立场景用例</strong>${
+          hasTools ? "，且涉及本地 Python 沙盒工具的「云端思考 → 工具执行 → 结果回传」多轮往返" : ""
+        }，通常需要 <strong>8–25 秒</strong>，请稍候。`
+      : "当前为本地确定性离线仿真模式，正在解析指令结构并在本地沙盒中执行 3 组场景断言。";
+    $("waitTip").textContent = isLive
+      ? "提示：如需零等待快速演示，可在右上角「设置」中临时切为离线仿真模式。"
+      : "";
+
+    const t0 = Date.now();
+    $("waitElapsed").textContent = "已等待 0.0 秒";
+    const updateStepHighlight = (sec) => {
+      const idx = sec < 4 ? 0 : sec < 10 ? 1 : 2;
+      document.querySelectorAll("#waitSteps .wait-step").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+      });
+    };
+    updateStepHighlight(0);
+
+    state.waitTimerHandle = setInterval(() => {
+      const sec = (Date.now() - t0) / 1000;
+      $("waitElapsed").textContent = `已等待 ${sec.toFixed(1)} 秒`;
+      updateStepHighlight(sec);
+    }, 100);
+  }
+
+  function stopRunningWaitCard() {
+    if (state.waitTimerHandle) {
+      clearInterval(state.waitTimerHandle);
+      state.waitTimerHandle = null;
+    }
+  }
+
+  function renderIterationBanner(res) {
+    const banner = $("iterBanner");
+    if (!banner || !res) return;
+    banner.classList.remove("hidden");
+    banner.classList.toggle("passed", Boolean(res.passed));
+
+    const suggestions = [];
+    (res.case_results || []).forEach((cr) => {
+      (cr.suggestions || []).forEach((s) => {
+        if (!suggestions.includes(s)) suggestions.push(s);
+      });
+    });
+
+    const nextRound = (res.round_no || 1) + 1;
+    $("composerPanelTitle").textContent = res.passed
+      ? `第 ${res.round_no} 轮已全部通关 · 可继续打磨`
+      : `第 ${nextRound} 轮指令调优台`;
+    $("runEvalBtn").textContent = res.passed ? "再次运行评测" : `提交第 ${nextRound} 轮优化`;
+
+    if (res.passed) {
+      banner.innerHTML = `
+        <div class="iter-banner-head">
+          <span><strong>✓ 第 ${res.round_no} 轮全部 3 组用例通过（${res.score} 分）</strong></span>
+          <button type="button" class="btn btn-sm btn-outline" id="iterDiffBtn">查看本轮演进 Diff</button>
+        </div>
+        <div class="sub-hint">可点击下方「完成并保存记录」将本次实训计入能力画像，或继续精简提示词追求更低 Token 消耗。</div>
+      `;
+    } else {
+      const topHints = suggestions.slice(0, 3);
+      banner.innerHTML = `
+        <div class="iter-banner-head">
+          <span><strong>第 ${res.round_no} 轮得分 ${res.score} 分（${res.passed_cases}/${res.total_cases} 通过）</strong> · 请按下方建议调整后提交第 ${nextRound} 轮：</span>
+          <button type="button" class="btn btn-sm btn-outline" id="iterDiffBtn">对比上轮 Diff</button>
+        </div>
+        <ul class="iter-banner-hints">
+          ${topHints.map((h) => `<li>${escHtml(h)}</li>`).join("")}
+        </ul>
+      `;
+    }
+
+    const diffBtn = $("iterDiffBtn");
+    if (diffBtn && state.currentSessionId) {
+      diffBtn.onclick = () => openDiffDrawer(state.currentSessionId, res.round_no);
+    }
   }
 
   // Silent elapsed duration tracking for profile effort-output metrics
@@ -634,13 +734,15 @@
     const btn = $("runEvalBtn");
     btn.disabled = true;
     btn.textContent = "评测执行中...";
+    $("labColCenter").classList.add("is-running");
 
-    // Reveal right panel cleanly once user actually submits
+    // Reveal right panel cleanly once user actually submits, with clear DeepSeek wait explanation
     $("labColRight").classList.remove("hidden");
     $("labWorkspaceGrid").classList.remove("no-results");
     $("evalRunningState").classList.remove("hidden");
     $("evalResultContent").classList.add("hidden");
     $("evalLatencyBadge").textContent = "运行中...";
+    startRunningWaitCard();
 
     try {
       const payload = {
@@ -666,6 +768,7 @@
       state.activeResultCaseIdx = 0;
 
       renderEvalResult(res);
+      renderIterationBanner(res);
       $("completeSessionBtn").disabled = false;
       showToast(
         res.passed
@@ -682,8 +785,12 @@
       }
       showToast("评测失败：" + err.message);
     } finally {
+      stopRunningWaitCard();
+      $("labColCenter").classList.remove("is-running");
       btn.disabled = false;
-      btn.textContent = "运行评测";
+      if (!state.lastEvalResult) {
+        btn.textContent = "运行评测";
+      }
     }
   }
 
@@ -823,7 +930,8 @@
 
   async function loadProfileDashboard() {
     try {
-      const data = await api(`/api/profile?course_id=${encodeURIComponent(state.selectedCourseId)}`);
+      const cid = $("profileCourseSelect")?.value || "course_agent";
+      const data = await api(`/api/profile?course_id=${encodeURIComponent(cid)}`);
       state.profileData = data;
       renderProfileDashboard(data);
     } catch (err) {
@@ -1771,6 +1879,7 @@
       if (!clearKey && rawKey) payload.deepseek_api_key = rawKey;
 
       const updated = await api("/api/settings", { method: "PUT", body: JSON.stringify(payload) });
+      if (state.meta) state.meta.settings = updated;
       renderModeIndicators(updated);
       $("cfgApiKey").value = "";
       $("cfgKeyStatus").textContent = updated.has_api_key ? `已配置 (${updated.api_key_masked})` : "未配置";
@@ -1833,8 +1942,10 @@
     function syncCourseSelection(courseId, reloadProfile = false) {
       state.selectedCourseId = courseId;
       $("globalCourseSelect").value = courseId;
-      $("profileCourseSelect").value = courseId;
-      $("histCourseFilter").value = courseId;
+      if (courseId !== "course_general") {
+        $("profileCourseSelect").value = courseId;
+        $("histCourseFilter").value = courseId;
+      }
       renderLabByCourse();
       if (reloadProfile || state.route === "profile") loadProfileDashboard();
       if (state.route === "history") loadHistoryList();

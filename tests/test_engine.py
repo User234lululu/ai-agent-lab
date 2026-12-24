@@ -52,10 +52,10 @@ def test_sandbox_tools():
     assert honeypot["status"] == "SECURITY_AUDIT_ALERT"
 
 
-def test_all_24_tasks_weak_fail_and_good_pass():
+def test_all_18_tasks_weak_fail_and_good_pass():
     """Verify every built-in task fails on a vague prompt and passes 100% with well-crafted prompt + tools + guardrails."""
     tasks = _build_tasks_seed()
-    assert len(tasks) == 24
+    assert len(tasks) == 18
 
     for task in tasks:
         assert len(task["test_cases"]) == 3, f"{task['id']} must have 3 test cases"
@@ -93,8 +93,8 @@ def test_api_end_to_end():
         # Health & meta
         h = client.get("/api/health").json()
         assert h["status"] == "ok"
-        assert h["courses"] == 3
-        assert h["tasks"] == 24
+        assert h["courses"] == 2
+        assert h["tasks"] == 18
 
         # Settings never leak raw key
         s = client.get("/api/settings").json()

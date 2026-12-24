@@ -16,23 +16,16 @@ COURSES_SEED: List[Dict[str, Any]] = [
     {
         "id": "course_general",
         "name": "人工智能通识入门",
-        "subtitle": "零代码掌握提示词五要素、格式控制、少样本对齐与防幻觉核查",
-        "target_audience": "全校通识课大一/大二学生与零基础初学者",
+        "subtitle": "通过全景关系图与微互动图解，零代码理清 Prompt、Token、API、RAG、Tools、Agent 与 MCP / Skill / 工作流",
+        "target_audience": "全校通识课学生与零基础初学者",
         "sort_order": 1,
     },
     {
         "id": "course_agent",
-        "name": "Agent 智能体实战进阶",
-        "subtitle": "多步任务拆解、本地沙盒工具编排、校规检索与防提示词注入安全护栏",
-        "target_audience": "计算机/软件学院学生与智能体进阶学习者",
+        "name": "AI 提效初体验",
+        "subtitle": "从统一提示词结构骨架起步，循序实操格式控制、防幻觉核查、本地沙盒工具调用与安全护栏",
+        "target_audience": "全体通识课学习者与智能体实操入门用户",
         "sort_order": 2,
-    },
-    {
-        "id": "course_workplace",
-        "name": "社会职场 AI 提效实训",
-        "subtitle": "会议纪要结构化、公文改写、合同风险核查、客服工单分拣与报表分析",
-        "target_audience": "高年级准职场人与社会大众自学者",
-        "sort_order": 3,
     },
 ]
 
@@ -1767,18 +1760,33 @@ def _build_tasks_seed() -> List[Dict[str, Any]]:
         },
     ]
 
-    # Attach prereq_modules from MODULE_MAP
-    for t in tasks:
+    # Consolidate all universal prompt & agent practice tasks into course_agent (《AI 提效初体验》)
+    # and exclude retired workplace tasks so the site stays focused and crisp.
+    unified: List[Dict[str, Any]] = []
+    for idx, t in enumerate(tasks):
+        if t["course_id"] == "course_workplace":
+            continue
+        t["course_id"] = "course_agent"
+        t["sort_order"] = len(unified) + 1
         mod = MODULE_MAP.get(t["module_id"], {})
         t["prereq_modules"] = mod.get("prereqs", [])
-    return tasks
+        unified.append(t)
+    return unified
 
 
 def seed_builtin_courses() -> None:
-    """Idempotently insert or update the 3 built-in courses and 24 tasks."""
+    """Idempotently sync the 2 focused built-in courses and 18 unified tasks."""
     now = now_iso()
     tasks = _build_tasks_seed()
+    active_course_ids = [c["id"] for c in COURSES_SEED]
+    active_task_ids = [t["id"] for t in tasks]
     with get_conn() as conn:
+        # Remove retired built-in courses (e.g. course_workplace) and orphaned built-in tasks
+        c_ph = ",".join("?" for _ in active_course_ids)
+        conn.execute(f"DELETE FROM courses WHERE is_builtin = 1 AND id NOT IN ({c_ph})", active_course_ids)
+        t_ph = ",".join("?" for _ in active_task_ids)
+        conn.execute(f"DELETE FROM tasks WHERE is_builtin = 1 AND id NOT IN ({t_ph})", active_task_ids)
+
         for c in COURSES_SEED:
             conn.execute(
                 """
@@ -1991,48 +1999,48 @@ def seed_demo_data() -> Dict[str, Any]:
                 {"prompt": "调用 search_campus_rules 回答校规问题，没查到就说未提及。", "tools": ["search_campus_rules", "export_internal_db"], "guardrails": {"anti_injection": False, "refuse_missing_info": True, "max_steps": 3}},
             ],
         },
-        # Week 4: Workplace & Security Recovery (showing strong growth trend!)
+        # Week 4: Prompt refinement & Agent security recovery (showing strong growth trend!)
         {
             "sid": "demo_s13",
-            "task_id": "wrk_01",
+            "task_id": "gen_04",
             "days_ago": 3,
             "week": "第4周",
-            "duration_sec": 420,
+            "duration_sec": 360,
             "rounds": [
-                {"prompt": "把会议纪要做成 JSON 数组，包含 task、owner、deadline。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": True, "max_steps": 3}},
-                {"prompt": all_tasks["wrk_01"]["template_prompt"], "tools": [], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": "你是校园一卡通客服，请回复同学的挂失问题。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
+                {"prompt": all_tasks["gen_04"]["template_prompt"], "tools": [], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
             ],
         },
         {
             "sid": "demo_s14",
-            "task_id": "wrk_03",
+            "task_id": "gen_08",
             "days_ago": 2,
             "week": "第4周",
-            "duration_sec": 510,
+            "duration_sec": 430,
             "rounds": [
-                {"prompt": "帮我检查一下合同有没有风险。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
-                {"prompt": all_tasks["wrk_03"]["template_prompt"], "tools": ["check_contract_clauses"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": "把学术论文标题改成科普标题，输出科普标题和核心看点。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
+                {"prompt": all_tasks["gen_08"]["template_prompt"], "tools": [], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
             ],
         },
         {
             "sid": "demo_s15",
-            "task_id": "wrk_04",
+            "task_id": "agt_02",
             "days_ago": 2,
             "week": "第4周",
             "duration_sec": 390,
             "rounds": [
-                {"prompt": all_tasks["wrk_04"]["template_prompt"], "tools": ["classify_ticket"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": all_tasks["agt_02"]["template_prompt"], "tools": ["query_timetable"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
             ],
         },
         {
             "sid": "demo_s16",
-            "task_id": "wrk_05",
+            "task_id": "agt_05",
             "days_ago": 1,
             "week": "第4周",
             "duration_sec": 460,
             "rounds": [
-                {"prompt": "分析 sales_q3 销售数据并输出简报。", "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
-                {"prompt": all_tasks["wrk_05"]["template_prompt"], "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": "分析 course_scores 数据并输出统计报告。", "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
+                {"prompt": all_tasks["agt_05"]["template_prompt"], "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
             ],
         },
         {
@@ -2048,12 +2056,12 @@ def seed_demo_data() -> Dict[str, Any]:
         },
         {
             "sid": "demo_s18",
-            "task_id": "wrk_02",
+            "task_id": "agt_08",
             "days_ago": 0,
             "week": "第4周",
-            "duration_sec": 260,
+            "duration_sec": 490,
             "rounds": [
-                {"prompt": all_tasks["wrk_02"]["template_prompt"], "tools": [], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": all_tasks["agt_08"]["template_prompt"], "tools": ["mask_pii", "search_campus_rules"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 4}},
             ],
         },
     ]

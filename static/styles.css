@@ -948,6 +948,151 @@ textarea.text-input {
   }
 }
 
+/* Post-Submit Iteration Banner & Busy Composer */
+.iter-banner {
+  margin-bottom: 12px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--ice);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.iter-banner.passed {
+  background: var(--pass-bg);
+  border-color: #B7E4CE;
+}
+
+.iter-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.iter-banner-hints {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--ink);
+}
+
+.iter-banner-hints li {
+  margin-bottom: 3px;
+}
+
+.lab-col-center.is-running .agent-composer,
+.lab-col-center.is-running .guardrail-section {
+  opacity: 0.58;
+  pointer-events: none;
+}
+
+/* Transparent Waiting Card for External DeepSeek Latency */
+.wait-card {
+  padding: 18px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.wait-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.wait-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.wait-elapsed {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+@keyframes waitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wait-spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid #CFDFEE;
+  border-top-color: var(--accent);
+  animation: waitSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.wait-reason {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+
+.wait-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wait-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+}
+
+.wait-step span {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wait-step.active {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--ice);
+  font-weight: 600;
+}
+
+.wait-step.active span {
+  background: var(--accent);
+  color: var(--white);
+}
+
+.wait-tip {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
 .structure-bar {
   display: flex;
   flex-wrap: wrap;
