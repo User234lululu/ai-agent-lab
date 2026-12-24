@@ -910,12 +910,13 @@ textarea.text-input {
   opacity: 1;
 }
 
-/* Slash-Command Floating Popover */
+/* Slash-Command Floating Popover (anchored directly below active cursor line) */
 .slash-popover {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 8px);
+  left: 10px;
+  right: 10px;
+  top: 44px;
+  bottom: auto;
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -924,12 +925,7 @@ textarea.text-input {
   grid-template-columns: minmax(220px, 0.95fr) minmax(240px, 1.05fr);
   overflow: hidden;
   z-index: 45;
-  max-height: 310px;
-}
-
-.slash-popover.open-down {
-  bottom: auto;
-  top: calc(100% + 8px);
+  max-height: 320px;
 }
 
 .slash-list-pane {
@@ -937,6 +933,7 @@ textarea.text-input {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  max-height: 318px;
 }
 
 .slash-pane-head {
@@ -949,6 +946,7 @@ textarea.text-input {
   font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-secondary);
+  flex-shrink: 0;
 }
 
 .slash-kbd {
@@ -958,7 +956,11 @@ textarea.text-input {
 }
 
 .slash-list-items {
+  flex: 1 1 auto;
+  max-height: 274px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 6px;
   display: flex;
   flex-direction: column;

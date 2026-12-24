@@ -588,6 +588,38 @@
     renderSlashPopover();
   }
 
+  function getCaretLineBottomOffset(textarea, charIndex) {
+    const cs = window.getComputedStyle(textarea);
+    const mirror = document.createElement("div");
+    mirror.style.position = "absolute";
+    mirror.style.visibility = "hidden";
+    mirror.style.pointerEvents = "none";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.wordWrap = "break-word";
+    mirror.style.boxSizing = cs.boxSizing;
+    mirror.style.width = `${textarea.clientWidth}px`;
+    mirror.style.font = cs.font;
+    mirror.style.lineHeight = cs.lineHeight;
+    mirror.style.padding = cs.padding;
+    mirror.style.letterSpacing = cs.letterSpacing;
+
+    const textBefore = textarea.value.slice(0, charIndex);
+    mirror.textContent = textBefore;
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.appendChild(marker);
+
+    document.body.appendChild(mirror);
+    const lineHeight = parseFloat(cs.lineHeight) || 22;
+    const topPx = marker.offsetTop - textarea.scrollTop + lineHeight + 6;
+    document.body.removeChild(mirror);
+
+    // Clamp nicely inside/below the visible textarea bounds
+    const minTop = 38;
+    const maxTop = textarea.offsetHeight + 4;
+    return Math.max(minTop, Math.min(topPx, maxTop));
+  }
+
   function renderSlashPopover() {
     const st = state.slashState;
     if (!st.open || !st.items.length) {
@@ -595,11 +627,14 @@
       return;
     }
     const menu = $("slashMenu");
-    const rect = $("agentComposer").getBoundingClientRect();
-    menu.classList.toggle("open-down", rect.top < 360);
+    const editor = $("promptEditor");
+    const caretPos = editor.selectionStart ?? editor.value.length;
+    const topOffset = getCaretLineBottomOffset(editor, caretPos);
+    menu.style.top = `${topOffset}px`;
     menu.classList.remove("hidden");
 
-    $("slashListItems").innerHTML = st.items
+    const listEl = $("slashListItems");
+    listEl.innerHTML = st.items
       .map((m, idx) => {
         const isHigh = m.risk === "high";
         const mounted = m.kind === "tool" && state.mountedTools.has(m.name);
@@ -622,10 +657,10 @@
 
     renderSlashPreview(st.items[st.activeIdx]);
 
-    $("slashListItems").querySelectorAll(".slash-item").forEach((el) => {
+    listEl.querySelectorAll(".slash-item").forEach((el) => {
       el.onmouseenter = () => {
         state.slashState.activeIdx = Number(el.dataset.sidx);
-        $("slashListItems").querySelectorAll(".slash-item").forEach((item, i) => {
+        listEl.querySelectorAll(".slash-item").forEach((item, i) => {
           item.classList.toggle("active", i === state.slashState.activeIdx);
         });
         renderSlashPreview(state.slashState.items[state.slashState.activeIdx]);
@@ -2099,19 +2134,26 @@
       checkSlashTrigger();
     });
     editor.addEventListener("click", checkSlashTrigger);
+    // Prevent clicking/scrolling inside slashMenu from blurring editor and closing menu
+    $("slashMenu").addEventListener("mousedown", (e) => e.preventDefault());
     editor.addEventListener("blur", () => setTimeout(closeSlashMenu, 160));
     editor.addEventListener("keydown", (e) => {
       if (!state.slashState.open) return;
       const len = state.slashState.items.length;
       if (!len) return;
-      if (e.key === "ArrowDown") {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        state.slashState.activeIdx = (state.slashState.activeIdx + 1) % len;
-        renderSlashPopover();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        state.slashState.activeIdx = (state.slashState.activeIdx - 1 + len) % len;
-        renderSlashPopover();
+        state.slashState.activeIdx =
+          e.key === "ArrowDown"
+            ? (state.slashState.activeIdx + 1) % len
+            : (state.slashState.activeIdx - 1 + len) % len;
+        const listEl = $("slashListItems");
+        listEl.querySelectorAll(".slash-item").forEach((item, i) => {
+          const isAct = i === state.slashState.activeIdx;
+          item.classList.toggle("active", isAct);
+          if (isAct) item.scrollIntoView({ block: "nearest" });
+        });
+        renderSlashPreview(state.slashState.items[state.slashState.activeIdx]);
       } else if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
         applySlashSelection(state.slashState.activeIdx);
