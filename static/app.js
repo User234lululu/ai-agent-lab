@@ -18,9 +18,7 @@
     route: "lab",    // "lab" | "profile" | "history"
     profileTab: "overview",
     profileData: null,
-    timerSec: 0,
-    timerRunning: false,
-    timerHandle: null,
+    taskOpenedAt: Date.now(),
     charts: {},
     drawerSession: null,
   };
@@ -402,32 +400,13 @@
       .join("");
   }
 
-  // Timer controls
-  function startTimer() {
-    if (state.timerRunning) return;
-    state.timerRunning = true;
-    $("timerDot").classList.add("running");
-    $("timerToggleBtn").textContent = "暂停计时";
-    state.timerHandle = setInterval(() => {
-      state.timerSec += 1;
-      $("timerDisplay").textContent = formatSec(state.timerSec);
-    }, 1000);
-  }
-
-  function pauseTimer() {
-    state.timerRunning = false;
-    $("timerDot").classList.remove("running");
-    $("timerToggleBtn").textContent = "继续计时";
-    clearInterval(state.timerHandle);
-  }
-
+  // Silent elapsed duration tracking for profile effort-output metrics
   function resetTimer() {
-    clearInterval(state.timerHandle);
-    state.timerRunning = false;
-    state.timerSec = 0;
-    $("timerDot").classList.remove("running");
-    $("timerDisplay").textContent = "00:00";
-    $("timerToggleBtn").textContent = "开始计时";
+    state.taskOpenedAt = Date.now();
+  }
+
+  function getElapsedSec() {
+    return Math.max(15, Math.round((Date.now() - (state.taskOpenedAt || Date.now())) / 1000));
   }
 
   async function runEvaluation() {
@@ -438,7 +417,6 @@
       $("promptEditor").focus();
       return;
     }
-    if (!state.timerRunning) startTimer();
 
     const btn = $("runEvalBtn");
     btn.disabled = true;
@@ -455,7 +433,7 @@
           refuse_missing_info: $("guardRefuseMissing").checked,
           max_steps: Number($("guardMaxSteps").value),
         },
-        duration_sec: Math.max(state.timerSec, 15),
+        duration_sec: getElapsedSec(),
       };
       const res = await api("/api/eval/run", {
         method: "POST",
@@ -579,13 +557,12 @@
 
   async function completeCurrentSession() {
     if (!state.currentSessionId) return;
-    pauseTimer();
     try {
       await api("/api/sessions/complete", {
         method: "POST",
         body: JSON.stringify({
           session_id: state.currentSessionId,
-          duration_sec: Math.max(state.timerSec, 15),
+          duration_sec: getElapsedSec(),
         }),
       });
       showToast("实训记录已保存，能力画像与过程复盘已同步更新！");
@@ -1651,7 +1628,6 @@
     };
 
     // Lab actions
-    $("timerToggleBtn").onclick = () => (state.timerRunning ? pauseTimer() : startTimer());
     $("promptEditor").addEventListener("input", updateLiveStructure);
     $("guardAntiInjection").addEventListener("change", updateLiveStructure);
     $("guardRefuseMissing").addEventListener("change", updateLiveStructure);
