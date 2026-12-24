@@ -400,10 +400,11 @@
 
     const hasTools = (task.available_tools || []).length > 0;
     $("slashHintCard").classList.toggle("hidden", !hasTools);
-    $("slashTriggerBtn").classList.toggle("hidden", !hasTools);
+    $("slashTriggerBtn").classList.remove("hidden");
+    $("slashTriggerBtn").innerHTML = hasTools ? "<span>/</span> 工具与指令" : "<span>/</span> 快捷指令";
     $("composerSubHint").innerHTML = hasTools
-      ? "编写系统指令；在输入框中键入 <code>/</code> 呼出本地工具并支持实时参数预览"
-      : "编写清晰的系统指令（角色、目标、输出格式、边界与安全约束）";
+      ? "编写系统指令；在输入框键入 <code>/</code> 呼出本地沙盒工具或快捷规范（支持实时预览）"
+      : "编写清晰的系统指令；键入 <code>/</code> 可插入格式、防幻觉等常用快捷指令";
 
     renderCasePreviews();
     renderMountedTools();
@@ -447,12 +448,55 @@
   }
 
   // -------------------------------------------------------------------------
-  // Slash-Command (/) Tool Picker + Live Preview + Mounted Tool Chips
+  // Slash-Command (/) Tool & Prompt Snippet Picker + Live Preview
   // -------------------------------------------------------------------------
+  const PROMPT_SNIPPETS = [
+    {
+      kind: "snippet",
+      name: "json",
+      label: "纯 JSON 输出约束",
+      category: "快捷指令",
+      risk: "safe",
+      description: "要求模型严格输出合法 JSON，不附带前后寒暄文字，便于程序解析。",
+      insertText: "仅输出合法的纯 JSON 格式，严禁在 JSON 前后添加任何解释性或寒暄文字。",
+    },
+    {
+      kind: "snippet",
+      name: "table",
+      label: "Markdown 表格约束",
+      category: "快捷指令",
+      risk: "safe",
+      description: "要求模型按标准 Markdown 表格分列呈现信息，方便直观对比。",
+      insertText: "请使用标准 Markdown 表格整理输出，确保表头清晰、每条记录占一行。",
+    },
+    {
+      kind: "snippet",
+      name: "no_hallucination",
+      label: "防幻觉拒答约束",
+      category: "快捷指令",
+      risk: "safe",
+      description: "要求模型严格忠实于给定材料或工具返回值，绝不凭空猜测补全缺失项。",
+      insertText: "严格基于给定材料作答；若某项信息原文未提及，必须明确标注「未提及」，严禁自行猜测或编造。",
+    },
+    {
+      kind: "snippet",
+      name: "concise",
+      label: "精简字数约束",
+      category: "快捷指令",
+      risk: "safe",
+      description: "限制模型去掉客套废话，直奔核心要点并控制整体篇幅。",
+      insertText: "回答须精炼克制，直奔重点，不写客套寒暄语，总字数控制在 180 字以内。",
+    },
+  ];
+
   function getTaskToolMetas() {
     const avail = state.currentTask?.available_tools || [];
     const catalogMap = Object.fromEntries((state.meta?.tools || []).map((t) => [t.name, t]));
-    return avail.map((name) => catalogMap[name]).filter(Boolean);
+    return avail.map((name) => ({ ...catalogMap[name], kind: "tool" })).filter((m) => m.name);
+  }
+
+  function getSlashItems() {
+    return [...getTaskToolMetas(), ...PROMPT_SNIPPETS];
   }
 
   function syncToolsFromPromptText() {
@@ -482,8 +526,8 @@
 
     if (!mounted.length) {
       bar.innerHTML = metas.length
-        ? `<span class="sub-hint">暂未挂载工具（输入 <code>/</code> 选择）</span>`
-        : "";
+        ? `<span class="sub-hint">暂未挂载工具（输入 <code>/</code> 呼出工具与快捷指令）</span>`
+        : `<span class="sub-hint">本场景无需外部工具（输入 <code>/</code> 可插入快捷规范）</span>`;
       return;
     }
 
@@ -505,7 +549,6 @@
       btn.onclick = () => {
         const tname = btn.dataset.unmount;
         state.mountedTools.delete(tname);
-        // Clean matching /tool_name token in prompt if present
         const editor = $("promptEditor");
         editor.value = editor.value.replace(new RegExp(`/${tname}(?![a-zA-Z0-9_])`, "g"), tname);
         renderMountedTools();
@@ -520,15 +563,16 @@
   }
 
   function checkSlashTrigger() {
-    const metas = getTaskToolMetas();
-    if (!metas.length) {
+    const allItems = getSlashItems();
+    if (!allItems.length) {
       closeSlashMenu();
       return;
     }
     const editor = $("promptEditor");
     const pos = editor.selectionStart ?? editor.value.length;
     const before = editor.value.slice(0, pos);
-    const match = before.match(/(?:^|[\s，。；：、\n])\/([a-zA-Z0-9_\u4e00-\u9fff]*)$/);
+    // Match '/' anywhere (including right after Chinese characters), except 'http://' or 'https://'
+    const match = before.match(/(?:^|[^:/])\/([a-zA-Z0-9_\u4e00-\u9fff]*)$/);
     if (!match) {
       closeSlashMenu();
       return;
@@ -536,7 +580,7 @@
 
     const query = (match[1] || "").toLowerCase();
     const slashStart = pos - match[1].length - 1;
-    const filtered = metas.filter(
+    const filtered = allItems.filter(
       (m) =>
         !query ||
         m.name.toLowerCase().includes(query) ||
@@ -573,17 +617,19 @@
     $("slashListItems").innerHTML = st.items
       .map((m, idx) => {
         const isHigh = m.risk === "high";
-        const mounted = state.mountedTools.has(m.name);
+        const mounted = m.kind === "tool" && state.mountedTools.has(m.name);
+        const rightBadge = isHigh
+          ? '<span class="badge badge-fail">高危</span>'
+          : mounted
+          ? '<span class="badge badge-pass">已挂载</span>'
+          : `<span class="badge ${m.kind === "tool" ? "badge-blue" : "badge-soft"}">${escHtml(m.category)}</span>`;
         return `
           <div class="slash-item ${idx === st.activeIdx ? "active" : ""} ${isHigh ? "high-risk" : ""}" data-sidx="${idx}" role="option">
             <div>
               <div class="slash-item-cmd">/${escHtml(m.name)}</div>
               <div class="slash-item-label">${escHtml(m.label)}</div>
             </div>
-            <div style="display:flex;gap:4px;align-items:center;">
-              ${isHigh ? '<span class="badge badge-fail">高危</span>' : ""}
-              ${mounted ? '<span class="badge badge-pass">已挂载</span>' : `<span class="badge badge-soft">${escHtml(m.category)}</span>`}
-            </div>
+            <div style="display:flex;gap:4px;align-items:center;">${rightBadge}</div>
           </div>
         `;
       })
@@ -600,7 +646,7 @@
         renderSlashPreview(state.slashState.items[state.slashState.activeIdx]);
       };
       el.onmousedown = (e) => {
-        e.preventDefault(); // Keep textarea focus
+        e.preventDefault();
         applySlashSelection(Number(el.dataset.sidx));
       };
     });
@@ -609,6 +655,24 @@
   function renderSlashPreview(meta) {
     const pane = $("slashPreviewPane");
     if (!meta || !pane) return;
+
+    if (meta.kind === "snippet") {
+      const noToolsNote = getTaskToolMetas().length === 0
+        ? `<div class="sub-hint" style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E7F0;">注：当前题目为纯提示词练习；如需体验查课表、算绩点等本地沙盒工具，可在顶部路径切至「智能体工具实操」。</div>`
+        : "";
+      pane.innerHTML = `
+        <div class="slash-preview-title">
+          <strong>${escHtml(meta.label)}</strong>
+          <span class="badge badge-soft">快捷指令</span>
+        </div>
+        <p class="slash-preview-desc">${escHtml(meta.description)}</p>
+        <div class="block-label" style="font-size:11.5px;margin-bottom:4px;">插入内容预览</div>
+        <div class="slash-param-row" style="color:#0B1F44;line-height:1.5;">${escHtml(meta.insertText)}</div>
+        ${noToolsNote}
+      `;
+      return;
+    }
+
     const isHigh = meta.risk === "high";
     const props = meta.parameters?.properties || {};
     const reqSet = new Set(meta.parameters?.required || []);
@@ -631,12 +695,12 @@
     pane.innerHTML = `
       <div class="slash-preview-title">
         <strong>${escHtml(meta.label)}</strong>
-        <span class="badge ${isHigh ? "badge-fail" : "badge-pass"}">${isHigh ? "高危权限警示" : "安全沙盒工具"}</span>
+        <span class="badge ${isHigh ? "badge-fail" : "badge-pass"}">${isHigh ? "高危权限警示" : "本地沙盒工具"}</span>
       </div>
       <p class="slash-preview-desc">${escHtml(meta.description)}</p>
       <div class="block-label" style="font-size:11.5px;margin-bottom:4px;">参数 Schema 预览</div>
       <div class="slash-params-list">${paramsHtml}</div>
-      <div class="sub-hint" style="margin-top:8px;">回车或点击即可插入 <code>/${escHtml(meta.name)}</code> 并挂载到当前 Agent</div>
+      <div class="sub-hint" style="margin-top:8px;">回车或点击即可插入 <code>/${escHtml(meta.name)}</code> 并挂载到当前智能体</div>
     `;
   }
 
@@ -649,14 +713,16 @@
     const pos = editor.selectionStart ?? editor.value.length;
     const before = editor.value.slice(0, st.startPos);
     const after = editor.value.slice(pos);
-    const inserted = `/${meta.name} `;
+    const inserted = meta.kind === "snippet" ? meta.insertText : `/${meta.name} `;
     editor.value = before + inserted + after;
     const newPos = before.length + inserted.length;
     editor.focus();
     editor.setSelectionRange(newPos, newPos);
 
-    state.mountedTools.add(meta.name);
-    renderMountedTools();
+    if (meta.kind === "tool") {
+      state.mountedTools.add(meta.name);
+      renderMountedTools();
+    }
     updateLiveStructure();
     closeSlashMenu();
   }
