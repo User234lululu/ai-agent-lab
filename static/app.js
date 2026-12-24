@@ -7,7 +7,7 @@
     meta: null,
     courses: [],
     tasks: [],
-    selectedCourseId: "all",
+    selectedCourseId: "course_general",
     currentTask: null,
     currentSessionId: null,
     currentRounds: [],
@@ -154,19 +154,26 @@
     const histCourseSel = $("histCourseFilter");
     const ctCourseSel = $("ctCourse");
 
-    const allOpt = `<option value="all">全部课程</option>`;
-    const allProfileOpt = `<option value="all">全部课程（综合画像）</option>`;
     const courseOpts = state.courses
-      .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}（${c.task_count}题）</option>`)
+      .map((c) => {
+        const suffix = c.id === "course_general" ? "（概念图解）" : `（${c.task_count}题）`;
+        return `<option value="${escHtml(c.id)}">${escHtml(c.name)}${suffix}</option>`;
+      })
       .join("");
 
-    globalSel.innerHTML = allOpt + courseOpts;
+    // Default to course_general without "全部课程" option
+    if (!state.courses.some((c) => c.id === state.selectedCourseId)) {
+      state.selectedCourseId = state.courses[0]?.id || "course_general";
+    }
+
+    globalSel.innerHTML = courseOpts;
     globalSel.value = state.selectedCourseId;
 
-    profileSel.innerHTML = allProfileOpt + courseOpts;
+    profileSel.innerHTML = courseOpts;
     profileSel.value = state.selectedCourseId;
 
-    histCourseSel.innerHTML = `<option value="all">全部课程</option>` + courseOpts;
+    histCourseSel.innerHTML = courseOpts;
+    histCourseSel.value = state.selectedCourseId;
     ctCourseSel.innerHTML = courseOpts;
 
     const modOpts =
@@ -177,12 +184,32 @@
       .map((m) => `<option value="${m.id}">${escHtml(m.name)}</option>`)
       .join("");
 
-    populateLabTasks();
+    renderLabByCourse();
+  }
+
+  function renderLabByCourse(preferredTaskId = null) {
+    const isGeneral = state.selectedCourseId === "course_general";
+    $("generalConceptView").classList.toggle("hidden", !isGeneral);
+    $("labWorkspaceGrid").classList.toggle("hidden", isGeneral);
+    $("generalProgressBadge").classList.toggle("hidden", !isGeneral);
+
+    $("labTaskSelect").classList.toggle("hidden", isGeneral);
+    $("labTaskTypeBadge").classList.toggle("hidden", isGeneral);
+    $("labModuleBadge").classList.toggle("hidden", isGeneral);
+    $("labModeBadge").classList.toggle("hidden", isGeneral);
+
+    if (isGeneral) {
+      if (window.ConceptExplorer) {
+        window.ConceptExplorer.render("generalConceptView");
+      }
+    } else {
+      populateLabTasks(preferredTaskId);
+    }
   }
 
   function populateLabTasks(preferredTaskId = null) {
-    const cid = state.selectedCourseId || "all";
-    const filtered = cid === "all" ? state.tasks : state.tasks.filter((t) => t.course_id === cid);
+    const cid = state.selectedCourseId || "course_agent";
+    const filtered = state.tasks.filter((t) => t.course_id === cid);
     const sel = $("labTaskSelect");
     sel.innerHTML = filtered
       .map(
@@ -227,10 +254,11 @@
           state.selectedCourseId = target.course_id;
           $("globalCourseSelect").value = target.course_id;
           $("profileCourseSelect").value = target.course_id;
-          populateLabTasks(tid);
+          $("histCourseFilter").value = target.course_id;
+          renderLabByCourse(tid);
         }
-      } else if (!state.currentTask && state.tasks.length > 0) {
-        loadTask(state.tasks[0].id);
+      } else {
+        renderLabByCourse();
       }
     } else if (route === "profile") {
       loadProfileDashboard();
@@ -1612,7 +1640,7 @@
       $("globalCourseSelect").value = courseId;
       $("profileCourseSelect").value = courseId;
       $("histCourseFilter").value = courseId;
-      populateLabTasks();
+      renderLabByCourse();
       if (reloadProfile || state.route === "profile") loadProfileDashboard();
       if (state.route === "history") loadHistoryList();
     }

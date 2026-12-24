@@ -85,17 +85,21 @@
             <div class="lab-toolbar-left">
               <label for="globalCourseSelect" class="sr-only">课程包切换</label>
               <select id="globalCourseSelect" class="select-input" title="选择课程包"></select>
-              <select id="labTaskSelect" class="select-input select-task" title="选择实训题目"></select>
-              <span id="labTaskTypeBadge" class="badge badge-blue">提示词实训</span>
-              <span id="labModuleBadge" class="badge badge-soft">清晰指令</span>
+              <select id="labTaskSelect" class="select-input select-task hidden" title="选择实训题目"></select>
+              <span id="labTaskTypeBadge" class="badge badge-blue hidden">提示词实训</span>
+              <span id="labModuleBadge" class="badge badge-soft hidden">清晰指令</span>
             </div>
             <div class="lab-toolbar-right">
-              <span id="labModeBadge" class="badge badge-outline">离线仿真模式</span>
+              <span id="generalProgressBadge" class="badge badge-blue">已探索概念 1 / 8</span>
+              <span id="labModeBadge" class="badge badge-outline hidden">离线仿真模式</span>
             </div>
           </div>
 
-          <!-- 3-Column Workspace -->
-          <div class="lab-grid">
+          <!-- Visual Concept Explorer for 《人工智能通识入门》 -->
+          <div id="generalConceptView" class="general-concept-view"></div>
+
+          <!-- 3-Column Hands-on Workspace (for Agent & Workplace courses) -->
+          <div id="labWorkspaceGrid" class="lab-grid hidden">
             <!-- Left Column: Task Brief & 3 Test Scenarios -->
             <div class="panel lab-col-left">
               <div class="panel-header">
@@ -587,6 +591,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="/static/concepts.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

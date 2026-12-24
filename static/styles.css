@@ -1694,6 +1694,375 @@ textarea.text-input {
   box-shadow: var(--shadow-md);
 }
 
+/* =========================================================================
+   Visual Concept Explorer (《人工智能通识入门》)
+========================================================================= */
+
+.concept-map-panel {
+  margin-bottom: 14px;
+}
+
+.concept-map-header {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.concept-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ce-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 0 2px;
+}
+
+.ce-svg {
+  width: 100%;
+  min-width: 780px;
+  max-height: 365px;
+  display: block;
+}
+
+.ce-node {
+  cursor: pointer;
+}
+
+.ce-node:hover .ce-node-rect {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
+@keyframes ceDashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.ce-edge-active {
+  stroke-dasharray: 7 5;
+  animation: ceDashFlow 1.1s linear infinite;
+}
+
+.ce-narration {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--ice);
+  border: 1px solid var(--border);
+}
+
+.ce-narration-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ce-narration p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.concept-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(340px, 1.08fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ce-block {
+  margin-bottom: 13px;
+}
+
+.ce-lead {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ce-analogy {
+  background: var(--ice);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.ce-tip {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.ce-rel-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ce-rel-group {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+.ce-rel-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.ce-rel-chip {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ce-rel-chip:hover {
+  background: var(--ice);
+}
+
+.ce-seg {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  margin-bottom: 12px;
+}
+
+.ce-seg-btn {
+  height: 33px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ce-seg-btn.active {
+  background: var(--white);
+  color: var(--accent);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.ce-demo-box {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.ce-prompt-anatomy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ce-part {
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+
+.ce-part mark {
+  background: var(--ice);
+  color: var(--accent);
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-right: 6px;
+}
+
+.ce-code-lite {
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.ce-out-box {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ce-out-box.good {
+  background: var(--pass-bg);
+  border: 1px solid #CBEAD9;
+  color: #0B5E37;
+}
+
+.ce-out-box.bad {
+  background: var(--fail-bg);
+  border: 1px solid #F6CDCD;
+  color: #9A2222;
+}
+
+.ce-token-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+
+.ce-tok {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ce-tok.t1 {
+  background: #DCE8FF;
+  border: 1px solid #B5CEFA;
+}
+
+.ce-tok.t2 {
+  background: #EDF3FF;
+  border: 1px solid #CFDFEE;
+}
+
+.ce-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  margin-bottom: 5px;
+  color: var(--ink-secondary);
+}
+
+.ce-api-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ce-api-card {
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--surface);
+}
+
+.ce-api-card.active {
+  background: var(--ice);
+  border-color: var(--accent);
+}
+
+.ce-api-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.ce-api-arrow {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.ce-pre,
+.ce-pre-sm {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+
+.ce-rag-hit {
+  background: var(--ice);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.ce-rag-miss {
+  background: var(--white);
+  border: 1px dashed #B5C4DC;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.ce-stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ce-step-card {
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--surface);
+  opacity: 0.45;
+  transition: opacity 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.ce-step-card.active {
+  opacity: 1;
+  background: var(--white);
+  border-color: var(--accent);
+}
+
+.ce-step-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+  .concept-bottom-grid,
+  .ce-rel-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .print-only {
   display: none;
 }
