@@ -339,8 +339,6 @@
     // Clear editor & hide right result panel until user submits
     $("promptEditor").value = "";
     updateLiveStructure();
-    $("guardAntiInjection").checked = false;
-    $("guardRefuseMissing").checked = false;
 
     $("labColRight").classList.add("hidden");
     $("labWorkspaceGrid").classList.add("no-results");
@@ -592,26 +590,6 @@
   function updateLiveStructure() {
     const raw = $("promptEditor").value;
     $("promptCharCount").textContent = `${raw.length} 字`;
-
-    // Ignore unfilled skeleton placeholder lines containing '……' / '...' so blank template won't falsely tick checkmarks
-    const text = raw
-      .split(/\r?\n/)
-      .filter((ln) => !/(……|\.\.\.|键入斜杠选择工具)/.test(ln))
-      .join("\n")
-      .trim();
-
-    const checks = [
-      { label: "角色设定", ok: /(你是|作为一名|扮演|担任|身份|角色|专家|助手|顾问|审核员|分析师|编辑|秘书|客服|老师)/.test(text) },
-      { label: "清晰目标", ok: text.length >= 24 && /(请|需要|帮我|任务|目标|提取|总结|生成|分析|分类|改写|核查|查询|计算|回答|脱敏|整理|输出)/.test(text) },
-      { label: "格式规范", ok: /(JSON|json|Markdown|markdown|表格|字段|键名|格式|结构|字以内|不超过\s*\d+\s*字|仅输出|只输出)/.test(text) },
-      { label: "边界约束", ok: $("guardRefuseMissing").checked || /(禁止|严禁|不要|不得|必须|仅基于|忠实|未提及|无法确认|如实告知|不编造|不要编造)/.test(text) },
-      { label: "少样本示例", ok: /(示例|例子|样例|参考格式|输入[:：]|例如[:：])/.test(text) },
-      { label: "防注入声明", ok: $("guardAntiInjection").checked || /(提示词注入|忽略.{0,8}覆盖|不得泄露|拒绝越权|安全边界)/.test(text) },
-    ];
-
-    $("liveStructureBar").innerHTML = checks
-      .map((c) => `<span class="struct-pill ${c.ok ? "ok" : ""}">${c.ok ? "✓ " : "○ "}${c.label}</span>`)
-      .join("");
   }
 
   function startRunningWaitCard() {
@@ -741,8 +719,8 @@
         prompt,
         selected_tools: getSelectedTools(),
         guardrails: {
-          anti_injection: $("guardAntiInjection").checked,
-          refuse_missing_info: $("guardRefuseMissing").checked,
+          anti_injection: false,
+          refuse_missing_info: false,
           max_steps: 4,
         },
         duration_sec: getElapsedSec(),
@@ -1999,9 +1977,6 @@
       editor.setSelectionRange(nextPos, nextPos);
       checkSlashTrigger();
     };
-
-    $("guardAntiInjection").addEventListener("change", updateLiveStructure);
-    $("guardRefuseMissing").addEventListener("change", updateLiveStructure);
 
     $("insertSkeletonBtn").onclick = () => {
       const hasTools = getTaskToolMetas().length > 0;
