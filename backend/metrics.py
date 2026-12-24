@@ -225,8 +225,11 @@ def compute_profile_dashboard(course_id: str = "all") -> Dict[str, Any]:
 
         best_sc = float(s["best_score"])
         dur_min = round(max(0.5, int(s["duration_sec"]) / 60.0), 1)
-        module_scores.setdefault(mod_id, []).append(best_sc)
-        module_task_scores.setdefault(mod_id, {}).setdefault(tid, []).append(best_sc)
+        # True mastery blends best assertion score (60%) with actual task pass completion (40%)
+        # so unpassed tasks with partial checks don't falsely appear mastered (>=65%)
+        session_mastery = round(0.6 * best_sc + (40.0 if s["passed"] else 0.0), 1)
+        module_scores.setdefault(mod_id, []).append(session_mastery)
+        module_task_scores.setdefault(mod_id, {}).setdefault(tid, []).append(session_mastery)
 
         # Log curve samples: (duration_min, best_score / 100)
         all_log_samples.append((dur_min, best_sc / 100.0))

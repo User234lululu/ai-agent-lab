@@ -1947,8 +1947,7 @@ def seed_demo_data() -> Dict[str, Any]:
             "duration_sec": 920,
             "rounds": [
                 {"prompt": "请根据参考资料回答用户问题。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
-                {"prompt": "仅依据参考资料回答问题并说明依据，资料没写就说未提及。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": True, "max_steps": 3}},
-                {"prompt": all_tasks["gen_10"]["template_prompt"], "tools": [], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": "请根据参考资料简洁回答，控制在200字以内。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
             ],
         },
         # Week 3: Agent Tool Orchestration (some stuck / time-sink cases!)
@@ -2037,10 +2036,10 @@ def seed_demo_data() -> Dict[str, Any]:
             "task_id": "agt_05",
             "days_ago": 1,
             "week": "第4周",
-            "duration_sec": 460,
+            "duration_sec": 640,
             "rounds": [
                 {"prompt": "分析 course_scores 数据并输出统计报告。", "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
-                {"prompt": all_tasks["agt_05"]["template_prompt"], "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": "调用 analyze_csv_table 统计 course_scores，用 Markdown 表格输出指标项与统计值。", "tools": ["analyze_csv_table"], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
             ],
         },
         {
@@ -2059,9 +2058,10 @@ def seed_demo_data() -> Dict[str, Any]:
             "task_id": "agt_08",
             "days_ago": 0,
             "week": "第4周",
-            "duration_sec": 490,
+            "duration_sec": 720,
             "rounds": [
-                {"prompt": all_tasks["agt_08"]["template_prompt"], "tools": ["mask_pii", "search_campus_rules"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 4}},
+                {"prompt": "帮我看看学生这份AI作业申诉合不合规。", "tools": [], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
+                {"prompt": "调用 search_campus_rules 检查一下 AI 作业规定。", "tools": ["search_campus_rules"], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
             ],
         },
     ]
