@@ -150,16 +150,21 @@
 
   function populateCourseSelectors() {
     const globalSel = $("globalCourseSelect");
+    const profileSel = $("profileCourseSelect");
     const histCourseSel = $("histCourseFilter");
     const ctCourseSel = $("ctCourse");
 
-    const allOpt = `<option value="all">全部课程（跨课程综合画像）</option>`;
+    const allOpt = `<option value="all">全部课程</option>`;
+    const allProfileOpt = `<option value="all">全部课程（综合画像）</option>`;
     const courseOpts = state.courses
       .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}（${c.task_count}题）</option>`)
       .join("");
 
     globalSel.innerHTML = allOpt + courseOpts;
     globalSel.value = state.selectedCourseId;
+
+    profileSel.innerHTML = allProfileOpt + courseOpts;
+    profileSel.value = state.selectedCourseId;
 
     histCourseSel.innerHTML = `<option value="all">全部课程</option>` + courseOpts;
     ctCourseSel.innerHTML = courseOpts;
@@ -221,6 +226,7 @@
         if (target) {
           state.selectedCourseId = target.course_id;
           $("globalCourseSelect").value = target.course_id;
+          $("profileCourseSelect").value = target.course_id;
           populateLabTasks(tid);
         }
       } else if (!state.currentTask && state.tasks.length > 0) {
@@ -1600,16 +1606,19 @@
       Object.values(state.charts).forEach((ch) => ch.resize());
     });
 
-    // Global course switcher (single source of truth in top bar)
-    $("globalCourseSelect").onchange = (e) => {
-      state.selectedCourseId = e.target.value;
+    // Course selector on the left of task selector + synced profile selector
+    function syncCourseSelection(courseId, reloadProfile = false) {
+      state.selectedCourseId = courseId;
+      $("globalCourseSelect").value = courseId;
+      $("profileCourseSelect").value = courseId;
+      $("histCourseFilter").value = courseId;
       populateLabTasks();
-      if (state.route === "profile") loadProfileDashboard();
-      if (state.route === "history") {
-        $("histCourseFilter").value = state.selectedCourseId;
-        loadHistoryList();
-      }
-    };
+      if (reloadProfile || state.route === "profile") loadProfileDashboard();
+      if (state.route === "history") loadHistoryList();
+    }
+
+    $("globalCourseSelect").onchange = (e) => syncCourseSelection(e.target.value);
+    $("profileCourseSelect").onchange = (e) => syncCourseSelection(e.target.value, true);
 
     $("labTaskSelect").onchange = (e) => loadTask(e.target.value);
 
