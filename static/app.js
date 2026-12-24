@@ -164,14 +164,11 @@
   function renderModeIndicators(settings) {
     const isLive = settings.active_mode === "deepseek";
     const modelLabel = getModelDisplayName(settings.deepseek_model);
-    const text = isLive ? `DeepSeek 实机模式 (${modelLabel})` : "离线仿真模式";
     $("sidebarModeTitle").textContent = isLive ? "DeepSeek 实机模式" : "离线仿真模式";
     $("sidebarModeSub").textContent = isLive
       ? `当前模型：${modelLabel}`
       : "本地沙盒确定性评测";
     $("sidebarModeDot").classList.toggle("live", isLive);
-    $("labModeBadge").textContent = text;
-    $("labModeBadge").className = isLive ? "badge badge-pass" : "badge badge-outline";
   }
 
   function populateCourseSelectors() {
@@ -236,9 +233,6 @@
       $("labWorkspaceGrid").classList.add("hidden");
       $("trackSwitchBtn").classList.add("hidden");
       $("labTaskSelect").classList.add("hidden");
-      $("labTaskTypeBadge").classList.add("hidden");
-      $("labModuleBadge").classList.add("hidden");
-      $("labModeBadge").classList.add("hidden");
       if (window.ConceptExplorer) {
         window.ConceptExplorer.render("generalConceptView");
       }
@@ -263,9 +257,6 @@
     $("labWorkspaceGrid").classList.toggle("hidden", needPicker);
     $("trackSwitchBtn").classList.toggle("hidden", needPicker);
     $("labTaskSelect").classList.toggle("hidden", needPicker);
-    $("labTaskTypeBadge").classList.toggle("hidden", needPicker);
-    $("labModuleBadge").classList.toggle("hidden", needPicker);
-    $("labModeBadge").classList.toggle("hidden", needPicker);
 
     if (needPicker) {
       document.querySelectorAll("#trackGrid .track-card").forEach((card) => {
@@ -393,9 +384,6 @@
     resetTimer();
 
     $("taskTitle").textContent = task.title;
-    $("labTaskTypeBadge").textContent = task.task_type === "agent" ? "Agent 智能体实战" : "提示词实操";
-    $("labModuleBadge").textContent = task.module_name;
-
     $("taskBackground").textContent = task.background;
 
     const hasTools = (task.available_tools || []).length > 0;
