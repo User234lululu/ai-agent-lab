@@ -548,12 +548,13 @@
             <input type="text" id="cfgBaseUrl" class="text-input" placeholder="https://api.deepseek.com" />
           </div>
           <div class="form-group">
-            <label>模型名称</label>
-            <input type="text" id="cfgModel" class="text-input" list="deepseekModelList" placeholder="deepseek-flash" />
-            <datalist id="deepseekModelList">
-              <option value="deepseek-flash">deepseek-flash（快速/高性价比，推荐实训）</option>
-              <option value="deepseek-v4-pro">deepseek-v4-pro（强推理/复杂编排）</option>
-            </datalist>
+            <label>模型选择</label>
+            <select id="cfgModelSelect" class="select-input">
+              <option value="deepseek-flash">DeepSeek V4.1 Flash（deepseek-flash · 推荐）</option>
+              <option value="deepseek-v4-pro">DeepSeek V4 Pro（deepseek-v4-pro · 深度推理）</option>
+              <option value="__custom__">自定义模型名称...</option>
+            </select>
+            <input type="text" id="cfgModelCustom" class="text-input hidden" style="margin-top:6px;" placeholder="输入自定义 OpenAI 兼容模型 ID" />
           </div>
         </div>
         <div class="modal-action-row">

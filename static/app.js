@@ -128,12 +128,22 @@
     }
   }
 
+  const MODEL_PRESETS = {
+    "deepseek-flash": "DeepSeek V4.1 Flash",
+    "deepseek-v4-pro": "DeepSeek V4 Pro",
+  };
+
+  function getModelDisplayName(modelId) {
+    return MODEL_PRESETS[modelId] || modelId || "DeepSeek V4.1 Flash";
+  }
+
   function renderModeIndicators(settings) {
     const isLive = settings.active_mode === "deepseek";
-    const text = isLive ? `DeepSeek 实机模式 (${settings.deepseek_model})` : "离线仿真模式";
+    const modelLabel = getModelDisplayName(settings.deepseek_model);
+    const text = isLive ? `DeepSeek 实机模式 (${modelLabel})` : "离线仿真模式";
     $("sidebarModeTitle").textContent = isLive ? "DeepSeek 实机模式" : "离线仿真模式";
     $("sidebarModeSub").textContent = isLive
-      ? `模型：${settings.deepseek_model}`
+      ? `当前模型：${modelLabel}`
       : "本地沙盒确定性评测";
     $("sidebarModeDot").classList.toggle("live", isLive);
     $("labModeBadge").textContent = text;
@@ -1515,12 +1525,35 @@
   // Settings Modal & Demo Data Actions
   // =========================================================================
 
+  function syncModelSelectorUI(modelId) {
+    const sel = $("cfgModelSelect");
+    const customInput = $("cfgModelCustom");
+    const val = (modelId || "deepseek-flash").trim();
+    if (Object.prototype.hasOwnProperty.call(MODEL_PRESETS, val)) {
+      sel.value = val;
+      customInput.value = "";
+      customInput.classList.add("hidden");
+    } else {
+      sel.value = "__custom__";
+      customInput.value = val;
+      customInput.classList.remove("hidden");
+    }
+  }
+
+  function getSelectedModelId() {
+    const sel = $("cfgModelSelect").value;
+    if (sel === "__custom__") {
+      return $("cfgModelCustom").value.trim() || "deepseek-flash";
+    }
+    return sel;
+  }
+
   async function openSettingsModal() {
     try {
       const cfg = await api("/api/settings");
       $("cfgMode").value = cfg.execution_mode || "auto";
       $("cfgBaseUrl").value = cfg.deepseek_base_url || "https://api.deepseek.com";
-      $("cfgModel").value = cfg.deepseek_model || "deepseek-flash";
+      syncModelSelectorUI(cfg.deepseek_model || "deepseek-flash");
       $("cfgApiKey").value = "";
       $("cfgKeyStatus").textContent = cfg.has_api_key ? `已配置 (${cfg.api_key_masked})` : "未配置";
       $("cfgKeyStatus").className = cfg.has_api_key ? "badge badge-pass" : "badge badge-soft";
@@ -1536,7 +1569,7 @@
       const payload = {
         execution_mode: $("cfgMode").value,
         deepseek_base_url: $("cfgBaseUrl").value.trim(),
-        deepseek_model: $("cfgModel").value.trim(),
+        deepseek_model: getSelectedModelId(),
         clear_api_key: clearKey,
       };
       const rawKey = $("cfgApiKey").value.trim();
@@ -1729,6 +1762,11 @@
 
     // Settings & Modals
     $("settingsBtn").onclick = openSettingsModal;
+    $("cfgModelSelect").onchange = () => {
+      const isCustom = $("cfgModelSelect").value === "__custom__";
+      $("cfgModelCustom").classList.toggle("hidden", !isCustom);
+      if (isCustom) $("cfgModelCustom").focus();
+    };
     $("saveSettingsBtn").onclick = () => saveSettings(false);
     $("clearApiKeyBtn").onclick = () => saveSettings(true);
     $("testDeepseekBtn").onclick = testDeepseek;
