@@ -1526,26 +1526,14 @@
   // =========================================================================
 
   function syncModelSelectorUI(modelId) {
-    const sel = $("cfgModelSelect");
-    const customInput = $("cfgModelCustom");
     const val = (modelId || "deepseek-flash").trim();
-    if (Object.prototype.hasOwnProperty.call(MODEL_PRESETS, val)) {
-      sel.value = val;
-      customInput.value = "";
-      customInput.classList.add("hidden");
-    } else {
-      sel.value = "__custom__";
-      customInput.value = val;
-      customInput.classList.remove("hidden");
-    }
+    $("cfgModelSelect").value = Object.prototype.hasOwnProperty.call(MODEL_PRESETS, val)
+      ? val
+      : "deepseek-flash";
   }
 
   function getSelectedModelId() {
-    const sel = $("cfgModelSelect").value;
-    if (sel === "__custom__") {
-      return $("cfgModelCustom").value.trim() || "deepseek-flash";
-    }
-    return sel;
+    return $("cfgModelSelect").value || "deepseek-flash";
   }
 
   async function openSettingsModal() {
@@ -1762,11 +1750,6 @@
 
     // Settings & Modals
     $("settingsBtn").onclick = openSettingsModal;
-    $("cfgModelSelect").onchange = () => {
-      const isCustom = $("cfgModelSelect").value === "__custom__";
-      $("cfgModelCustom").classList.toggle("hidden", !isCustom);
-      if (isCustom) $("cfgModelCustom").focus();
-    };
     $("saveSettingsBtn").onclick = () => saveSettings(false);
     $("clearApiKeyBtn").onclick = () => saveSettings(true);
     $("testDeepseekBtn").onclick = testDeepseek;
