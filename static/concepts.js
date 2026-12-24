@@ -1,13 +1,20 @@
 /* Interactive Visual Concept Explorer for 《人工智能通识入门》
- * Pure Tech Blue & White visual teaching module (no exam clutter, focus on concept relationships)
+ * Two clean layers:
+ *   1. 核心骨架（8 个基础概念）：Prompt, Token, API, Guardrail, LLM, RAG, Tools, Agent
+ *   2. 工程延伸（5 个进阶架构）：MCP, Skill, Workflow, Memory, Multi-Agent
+ * Pure Tech Blue & White, smooth 60fps in-place controls, zero cursor flicker.
  */
 
 window.ConceptExplorer = (() => {
   "use strict";
 
-  const CONCEPTS = [
+  // -------------------------------------------------------------------------
+  // Layer 1: Core Skeleton (8 foundational concepts)
+  // -------------------------------------------------------------------------
+  const CORE_CONCEPTS = [
     {
       id: "prompt",
+      layer: "core",
       title: "Prompt（提示词）",
       short: "Prompt 提示词",
       tag: "任务入口",
@@ -16,10 +23,11 @@ window.ConceptExplorer = (() => {
       misconception: "不是写得越长越好，核心在于结构清晰（角色 + 目标 + 格式 + 边界约束），避免前后矛盾。",
       upstream: [],
       downstream: ["token", "guardrail"],
-      pos: { x: 24, y: 36, w: 176, h: 68 },
+      pos: { x: 24, y: 38, w: 176, h: 68 },
     },
     {
       id: "token",
+      layer: "core",
       title: "Token 与上下文窗口",
       short: "Token 与上下文",
       tag: "信息计量",
@@ -28,10 +36,11 @@ window.ConceptExplorer = (() => {
       misconception: "1 个中文字不等于 1 个 Token（常见约 1–2 个汉字对应 1 个 Token）；多轮对话历史也会不断累计占用上下文额度。",
       upstream: ["prompt"],
       downstream: ["api"],
-      pos: { x: 252, y: 36, w: 176, h: 68 },
+      pos: { x: 252, y: 38, w: 176, h: 68 },
     },
     {
       id: "api",
+      layer: "core",
       title: "API（应用程序接口）",
       short: "API 接口通道",
       tag: "通信桥梁",
@@ -40,10 +49,11 @@ window.ConceptExplorer = (() => {
       misconception: "API Key 相当于你的专属扣费凭证和密码，必须保存在本地 .env 或后台配置中，严禁直接发给别人或上传到公开代码仓库。",
       upstream: ["token"],
       downstream: ["guardrail", "llm"],
-      pos: { x: 480, y: 36, w: 176, h: 68 },
+      pos: { x: 480, y: 38, w: 176, h: 68 },
     },
     {
       id: "guardrail",
+      layer: "core",
       title: "安全护栏（Guardrails）",
       short: "安全护栏",
       tag: "输入输出安检",
@@ -52,10 +62,11 @@ window.ConceptExplorer = (() => {
       misconception: "不能只靠模型“自觉遵守”，真实系统往往需要把提示词安全声明、最小工具权限与程序规则校验结合起来。",
       upstream: ["prompt", "api"],
       downstream: ["llm", "agent"],
-      pos: { x: 708, y: 36, w: 176, h: 68 },
+      pos: { x: 708, y: 38, w: 176, h: 68 },
     },
     {
       id: "llm",
+      layer: "core",
       title: "大语言模型（LLM）",
       short: "大模型 LLM",
       tag: "核心思考大脑",
@@ -68,6 +79,7 @@ window.ConceptExplorer = (() => {
     },
     {
       id: "rag",
+      layer: "core",
       title: "RAG（检索增强生成）",
       short: "RAG 知识库",
       tag: "开卷参考书",
@@ -80,6 +92,7 @@ window.ConceptExplorer = (() => {
     },
     {
       id: "tools",
+      layer: "core",
       title: "Tools（外部工具 / 函数调用）",
       short: "Tools 工具调用",
       tag: "大脑的双手",
@@ -92,6 +105,7 @@ window.ConceptExplorer = (() => {
     },
     {
       id: "agent",
+      layer: "core",
       title: "Agent（智能体闭环）",
       short: "Agent 智能体闭环",
       tag: "系统总装",
@@ -104,9 +118,91 @@ window.ConceptExplorer = (() => {
     },
   ];
 
-  const CONCEPT_MAP = Object.fromEntries(CONCEPTS.map((c) => [c.id, c]));
+  // -------------------------------------------------------------------------
+  // Layer 2: Engineering Extensions (5 advanced concepts anchored on Core)
+  // -------------------------------------------------------------------------
+  const EXT_CONCEPTS = [
+    {
+      id: "mcp",
+      layer: "ext",
+      anchor: "Tools & RAG",
+      anchorId: "tools",
+      title: "MCP（模型上下文协议）",
+      short: "MCP 标准协议",
+      tag: "AI 世界的 USB-C",
+      tagline: "一套开放统一的通信标准，让任何大模型/客户端只需插一次协议，就能即插即用外部工具、数据库与知识库。",
+      analogy: "以前每款手机充电口各不相同（每个工具都要单独写一套对接代码）；MCP 就像统一的 USB-C 接口，工具按 MCP 封装一次，所有支持 MCP 的 AI 应用都能直接插上就用。",
+      misconception: "MCP 不是替代大模型或替代工具，而是把「大模型如何发现并调用工具/读取资源」的接口格式彻底标准化。",
+      upstream: ["tools", "rag"],
+      downstream: ["skill", "agent"],
+      pos: { x: 330, y: 36, w: 214, h: 68 },
+    },
+    {
+      id: "skill",
+      layer: "ext",
+      anchor: "Prompt & Tools",
+      anchorId: "prompt",
+      title: "Skill（技能包 / 标准作业手册）",
+      short: "Skill 技能包",
+      tag: "可复用 SOP 封装",
+      tagline: "把特定场景的最佳实践提示词、操作步骤、避坑规范与配套脚本打包成一个可按需加载的「能力模块」。",
+      analogy: "如果 Prompt 是“口头交代一件事”，Skill 就像一本配齐了模板和工具的《岗位入职操作手册》——AI 接到对应任务时翻开这本手册，立刻按专家标准干活。",
+      misconception: "不需要把所有技能一股脑塞进系统提示词（会撑爆上下文），优秀系统会在识别到相关任务时才“按需读取”对应 Skill。",
+      upstream: ["prompt", "mcp"],
+      downstream: ["workflow", "agent"],
+      pos: { x: 642, y: 36, w: 218, h: 68 },
+    },
+    {
+      id: "memory",
+      layer: "ext",
+      anchor: "Token 上下文",
+      anchorId: "token",
+      title: "Memory（长期记忆系统）",
+      short: "Memory 长期记忆",
+      tag: "跨会话持久化",
+      tagline: "把用户偏好、历史决策与关键事实沉淀到外部存储，在未来新对话中自动召回，突破单次上下文窗口限制。",
+      analogy: "上下文窗口是“短期工作记忆（桌上的草稿纸）”，Memory 是“带目录的长期笔记本”——明天重新打开对话，AI 依然记得你的专业方向和常用格式习惯。",
+      misconception: "长期记忆不是把所有聊天记录原封不动全塞回去，而是先做提炼摘要与按需检索，避免过时信息干扰当前任务。",
+      upstream: ["token", "rag"],
+      downstream: ["agent", "multi_agent"],
+      pos: { x: 330, y: 146, w: 214, h: 68 },
+    },
+    {
+      id: "workflow",
+      layer: "ext",
+      anchor: "Agent 闭环",
+      anchorId: "agent",
+      title: "Workflow（确定性工作流）",
+      short: "Workflow 工作流",
+      tag: "可控编排流水线",
+      tagline: "用显式步骤、条件分支、并行节点与人工审批门控把多步 AI 调用串成稳定流水线，追求可预期、可复现。",
+      analogy: "自主 Agent 像“放手让资深经理自己想办法”，Workflow 像“标准化工厂装配线（步骤 1 脱敏 → 步骤 2 审核 → 步骤 3 归档）”——严肃业务往往把两者结合使用。",
+      misconception: "不是所有任务都需要完全自由发挥的 Agent；流程固定、容错率低的业务（如财务审核、合同流转）用 Workflow 反而更稳更省钱。",
+      upstream: ["skill", "agent"],
+      downstream: ["multi_agent"],
+      pos: { x: 642, y: 146, w: 218, h: 68 },
+    },
+    {
+      id: "multi_agent",
+      layer: "ext",
+      anchor: "Agent + Workflow",
+      anchorId: "agent",
+      title: "Multi-Agent（多智能体协同）",
+      short: "Multi-Agent 多智能体",
+      tag: "角色分工团队",
+      tagline: "把复杂大任务拆给多个各司其职的专职智能体（如规划者、检索员、编码者、质检员），通过消息传递协作完成。",
+      analogy: "一个人既当产品经理又当开发又当测试容易顾此失彼；拆成一个小组后，每个 Agent 上下文更干净、职责更聚焦，并能互相核查纠错。",
+      misconception: "并非 Agent 越多越强！简单任务强行拆分多智能体会徒增沟通延迟与 Token 消耗，只有在单一上下文装不下或需要交叉复核时才值得使用。",
+      upstream: ["workflow", "memory"],
+      downstream: [],
+      pos: { x: 472, y: 258, w: 256, h: 68 },
+    },
+  ];
 
-  const EDGES = [
+  const ALL_CONCEPTS = [...CORE_CONCEPTS, ...EXT_CONCEPTS];
+  const CONCEPT_MAP = Object.fromEntries(ALL_CONCEPTS.map((c) => [c.id, c]));
+
+  const CORE_EDGES = [
     { id: "e_prompt_token", from: "prompt", to: "token", label: "切分编码" },
     { id: "e_token_api", from: "token", to: "api", label: "打包请求" },
     { id: "e_api_guard", from: "api", to: "guardrail", label: "入口安检" },
@@ -116,66 +212,38 @@ window.ConceptExplorer = (() => {
     { id: "e_llm_agent", from: "llm", to: "agent", label: "整合输出闭环" },
   ];
 
-  // 6-step concrete campus walkthrough
-  const FLOW_STEPS = [
-    {
-      step: 1,
-      focus: "prompt",
-      edges: [],
-      title: "第 1 步 · 编写 Prompt（用户起点）",
-      text: "学生提问「学号 20260101 能不能评一等奖学金？」——系统把你的系统指令（角色、核查步骤、防编造规则）与学生问题拼成完整 Prompt。",
-    },
-    {
-      step: 2,
-      focus: "token",
-      edges: ["e_prompt_token"],
-      title: "第 2 步 · 切分为 Token 装入上下文",
-      text: "文字不能直接被神经网络计算，先被切分成一个个 Token 积木，确认未超出上下文窗口容量。",
-    },
-    {
-      step: 3,
-      focus: "api",
-      edges: ["e_token_api"],
-      title: "第 3 步 · 通过 API 发送 JSON 请求包",
-      text: "本地软件带着 API Key，把消息列表与可用工具清单打包成标准 JSON，通过 HTTPS API 发往 DeepSeek 服务器。",
-    },
-    {
-      step: 4,
-      focus: "guardrail",
-      edges: ["e_api_guard", "e_guard_llm"],
-      title: "第 4 步 · 安全护栏检查并送达大模型",
-      text: "安全护栏先排除恶意套话和越权指令，再交给大模型（LLM）这个“思考大脑”进行任务拆解。",
-    },
-    {
-      step: 5,
-      focus: "tools",
-      edges: ["e_llm_rag", "e_llm_tools"],
-      title: "第 5 步 · 大脑协同 RAG 查校规 + Tools 算绩点",
-      text: "LLM 发现不能靠瞎猜：先通过 RAG 查到校规 R-102（要求 GPA ≥ 3.50），再调用本地工具 calc_gpa 算出真实绩点 3.56。",
-    },
-    {
-      step: 6,
-      focus: "agent",
-      edges: ["e_llm_agent"],
-      title: "第 6 步 · 完成 Agent 闭环，返回有据可查的答复",
-      text: "汇总真实条款与精确数值，并对缺少的综测排名如实标注「未提及」，经 API 返回给用户——一次完整的智能体协作闭环达成！",
-    },
+  const EXT_ANCHORS = [
+    { id: "anchor_tools", label: "核心底座：Tools & RAG", x: 30, y: 44, w: 196, h: 52, jumpTo: "tools" },
+    { id: "anchor_token", label: "核心底座：Token 上下文", x: 30, y: 154, w: 196, h: 52, jumpTo: "token" },
+    { id: "anchor_agent", label: "核心底座：Agent 单体闭环", x: 30, y: 264, w: 196, h: 52, jumpTo: "agent" },
+  ];
+
+  const EXT_EDGES = [
+    { fromBox: "anchor_tools", to: "mcp", label: "协议标准化" },
+    { from: "mcp", to: "skill", label: "能力打包封装" },
+    { fromBox: "anchor_token", to: "memory", label: "跨会话外延" },
+    { from: "skill", to: "workflow", label: "编排为流水线" },
+    { fromBox: "anchor_agent", to: "multi_agent", label: "单体→团队协作" },
+    { from: "memory", to: "multi_agent", label: "共享状态记忆" },
+    { from: "workflow", to: "multi_agent", label: "驱动分工流转" },
   ];
 
   const internal = {
+    activeLayer: "core", // "core" | "ext"
     activeId: "prompt",
     visited: new Set(["prompt"]),
-    flowIdx: -1, // -1 means free exploration
-    autoTimer: null,
-    // Playground local states
+    // Playground states
     pgPromptMode: "good",
     pgTokenText: "请通过 API 调用绩点工具，帮我核验 20260101 的奖学金资格。",
-    pgApiSent: false,
+    pgApiTab: "chat",
     pgGuardOn: true,
     pgTemp: 0.2,
     pgRagOn: true,
-    pgToolsStep: 0,
-    pgAgentStep: 0,
+    pgMcpMode: "mcp",
+    pgSkillMode: "skill",
+    pgWfMode: "workflow",
+    pgMemTab: "long",
+    pgMultiMode: "multi",
   };
 
   function esc(str) {
@@ -194,20 +262,15 @@ window.ConceptExplorer = (() => {
       <div class="panel concept-map-panel">
         <div class="panel-header concept-map-header">
           <div>
-            <h2 class="panel-title">AI 与智能体核心概念全景关系图</h2>
-            <p class="panel-sub">点击图中任意概念查看大白话精讲与互动演示，或点击右侧按钮一步步看懂「一条提问如何走完整个 AI 链路」</p>
+            <h2 class="panel-title">AI 与智能体概念全景关系图</h2>
+            <p class="panel-sub" id="ceMapSub">先掌握核心骨架的 8 个基础概念，再切换到「工程延伸」看 MCP、Skill、工作流如何从骨架生长出来</p>
           </div>
-          <div class="concept-map-actions">
-            <button id="ceWalkthroughBtn" class="btn btn-primary btn-sm" type="button">▶ 动态演示完整链路</button>
-            <button id="cePrevStepBtn" class="btn btn-outline btn-sm hidden" type="button">上一步</button>
-            <button id="ceNextStepBtn" class="btn btn-outline btn-sm hidden" type="button">下一步</button>
-            <button id="ceResetFlowBtn" class="btn btn-ghost btn-sm hidden" type="button">退出引导</button>
+          <div class="ce-layer-tabs" id="ceLayerTabs">
+            <button type="button" class="ce-layer-btn active" data-layer="core">核心骨架（8 个基础）</button>
+            <button type="button" class="ce-layer-btn" data-layer="ext">工程延伸（MCP / Skill / 工作流等）</button>
           </div>
         </div>
-
         <div id="ceSvgWrap" class="ce-svg-wrap"></div>
-
-        <div id="ceNarrationBar" class="ce-narration hidden"></div>
       </div>
 
       <div class="concept-bottom-grid">
@@ -216,197 +279,119 @@ window.ConceptExplorer = (() => {
       </div>
     `;
 
-    bindHeaderActions();
+    document.getElementById("ceLayerTabs").onclick = (e) => {
+      const btn = e.target.closest("[data-layer]");
+      if (!btn) return;
+      switchLayer(btn.dataset.layer);
+    };
+
     updateVisuals();
   }
 
-  function bindHeaderActions() {
-    const walkBtn = document.getElementById("ceWalkthroughBtn");
-    const prevBtn = document.getElementById("cePrevStepBtn");
-    const nextBtn = document.getElementById("ceNextStepBtn");
-    const resetBtn = document.getElementById("ceResetFlowBtn");
-
-    walkBtn.onclick = () => {
-      if (internal.autoTimer) {
-        stopAutoWalk();
-        return;
-      }
-      if (internal.flowIdx < 0 || internal.flowIdx >= FLOW_STEPS.length - 1) {
-        goToFlowStep(0);
-      }
-      walkBtn.textContent = "⏸ 暂停自动演示";
-      internal.autoTimer = setInterval(() => {
-        if (internal.flowIdx < FLOW_STEPS.length - 1) {
-          goToFlowStep(internal.flowIdx + 1);
-        } else {
-          stopAutoWalk();
-        }
-      }, 2800);
-    };
-
-    prevBtn.onclick = () => {
-      stopAutoWalk();
-      if (internal.flowIdx > 0) goToFlowStep(internal.flowIdx - 1);
-    };
-
-    nextBtn.onclick = () => {
-      stopAutoWalk();
-      if (internal.flowIdx < FLOW_STEPS.length - 1) goToFlowStep(internal.flowIdx + 1);
-    };
-
-    resetBtn.onclick = () => {
-      stopAutoWalk();
-      internal.flowIdx = -1;
-      updateVisuals();
-    };
-  }
-
-  function stopAutoWalk() {
-    if (internal.autoTimer) {
-      clearInterval(internal.autoTimer);
-      internal.autoTimer = null;
+  function switchLayer(layer, preferredConceptId = null) {
+    internal.activeLayer = layer;
+    if (preferredConceptId && CONCEPT_MAP[preferredConceptId]) {
+      internal.activeId = preferredConceptId;
+    } else if (CONCEPT_MAP[internal.activeId]?.layer !== layer) {
+      internal.activeId = layer === "core" ? "prompt" : "mcp";
     }
-    const walkBtn = document.getElementById("ceWalkthroughBtn");
-    if (walkBtn) {
-      walkBtn.textContent = internal.flowIdx >= 0 ? "▶ 继续自动演示" : "▶ 动态演示完整链路";
-    }
-  }
-
-  function goToFlowStep(idx) {
-    internal.flowIdx = idx;
-    const st = FLOW_STEPS[idx];
-    if (st) {
-      internal.activeId = st.focus;
-      internal.visited.add(st.focus);
-    }
+    internal.visited.add(internal.activeId);
     updateVisuals();
   }
 
   function selectConcept(id) {
-    if (!CONCEPT_MAP[id]) return;
-    stopAutoWalk();
-    internal.flowIdx = -1;
+    const target = CONCEPT_MAP[id];
+    if (!target) return;
+    internal.activeLayer = target.layer;
     internal.activeId = id;
     internal.visited.add(id);
     updateVisuals();
   }
 
   function updateVisuals() {
-    updateProgressBadge();
-    renderSvgMap();
-    renderNarrationBar();
+    // Sync layer tabs
+    document.querySelectorAll("#ceLayerTabs .ce-layer-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.layer === internal.activeLayer);
+    });
+
+    const badge = document.getElementById("generalProgressBadge");
+    if (badge) {
+      badge.textContent = `已探索概念 ${internal.visited.size} / ${ALL_CONCEPTS.length}`;
+    }
+
+    if (internal.activeLayer === "core") {
+      renderCoreSvg();
+    } else {
+      renderExtSvg();
+    }
     renderDetailCard();
     renderPlaygroundCard();
   }
 
-  function updateProgressBadge() {
-    const badge = document.getElementById("generalProgressBadge");
-    if (badge) {
-      badge.textContent = `已探索概念 ${internal.visited.size} / ${CONCEPTS.length}`;
-    }
-    const inFlow = internal.flowIdx >= 0;
-    const prevBtn = document.getElementById("cePrevStepBtn");
-    const nextBtn = document.getElementById("ceNextStepBtn");
-    const resetBtn = document.getElementById("ceResetFlowBtn");
-    if (prevBtn && nextBtn && resetBtn) {
-      prevBtn.classList.toggle("hidden", !inFlow);
-      nextBtn.classList.toggle("hidden", !inFlow);
-      resetBtn.classList.toggle("hidden", !inFlow);
-      prevBtn.disabled = internal.flowIdx <= 0;
-      nextBtn.disabled = internal.flowIdx >= FLOW_STEPS.length - 1;
-    }
-  }
-
-  function _edgePath(e) {
+  // -------------------------------------------------------------------------
+  // SVG Layer 1: Core Skeleton
+  // -------------------------------------------------------------------------
+  function _coreEdgePath(e) {
     const a = CONCEPT_MAP[e.from].pos;
     const b = CONCEPT_MAP[e.to].pos;
-
-    // Horizontal top row connectors
     if (e.id === "e_prompt_token" || e.id === "e_token_api" || e.id === "e_api_guard") {
-      const x1 = a.x + a.w;
-      const y1 = a.y + a.h / 2;
-      const x2 = b.x;
-      const y2 = b.y + b.h / 2;
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      const x2 = b.x, y2 = b.y + b.h / 2;
       return { d: `M ${x1} ${y1} L ${x2} ${y2}`, lx: (x1 + x2) / 2, ly: y1 - 10 };
     }
-    // Guardrail down-left smoothly into LLM top
     if (e.id === "e_guard_llm") {
-      const x1 = a.x + a.w / 2;
-      const y1 = a.y + a.h;
-      const x2 = b.x + b.w / 2;
-      const y2 = b.y;
+      const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+      const x2 = b.x + b.w / 2, y2 = b.y;
       return {
         d: `M ${x1} ${y1} C ${x1} ${y1 + 42}, ${x2} ${y2 - 42}, ${x2} ${y2}`,
-        lx: (x1 + x2) / 2 + 52,
+        lx: (x1 + x2) / 2 + 54,
         ly: (y1 + y2) / 2 - 4,
       };
     }
-    // LLM <-> RAG (left)
     if (e.id === "e_llm_rag") {
-      const x1 = a.x;
-      const y1 = a.y + a.h / 2;
-      const x2 = b.x + b.w;
-      const y2 = b.y + b.h / 2;
+      const x1 = a.x, y1 = a.y + a.h / 2;
+      const x2 = b.x + b.w, y2 = b.y + b.h / 2;
       return { d: `M ${x1} ${y1} L ${x2} ${y2}`, lx: (x1 + x2) / 2, ly: y1 - 10 };
     }
-    // LLM <-> Tools (right)
     if (e.id === "e_llm_tools") {
-      const x1 = a.x + a.w;
-      const y1 = a.y + a.h / 2;
-      const x2 = b.x;
-      const y2 = b.y + b.h / 2;
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      const x2 = b.x, y2 = b.y + b.h / 2;
       return { d: `M ${x1} ${y1} L ${x2} ${y2}`, lx: (x1 + x2) / 2, ly: y1 - 10 };
     }
-    // LLM -> Agent (down)
-    const x1 = a.x + a.w / 2;
-    const y1 = a.y + a.h;
-    const x2 = b.x + b.w / 2;
-    const y2 = b.y;
+    const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+    const x2 = b.x + b.w / 2, y2 = b.y;
     return { d: `M ${x1} ${y1} L ${x2} ${y2}`, lx: x1 + 52, ly: (y1 + y2) / 2 + 4 };
   }
 
-  function renderSvgMap() {
+  function renderCoreSvg() {
     const wrap = document.getElementById("ceSvgWrap");
     if (!wrap) return;
-
     const active = CONCEPT_MAP[internal.activeId];
-    const flowStep = internal.flowIdx >= 0 ? FLOW_STEPS[internal.flowIdx] : null;
     const relatedIds = new Set([internal.activeId, ...(active.upstream || []), ...(active.downstream || [])]);
 
-    const edgesMarkup = EDGES.map((e) => {
-      const geom = _edgePath(e);
-      const isHighlight = flowStep
-        ? flowStep.edges.includes(e.id)
-        : e.from === internal.activeId || e.to === internal.activeId;
-      const stroke = isHighlight ? "#1D56E0" : "#C5D5EC";
-      const width = isHighlight ? 2.6 : 1.7;
-      const markerEnd = isHighlight ? "url(#ceArrowActive)" : "url(#ceArrow)";
-      const markerStart = e.bidir
-        ? isHighlight
-          ? "url(#ceArrowActive)"
-          : "url(#ceArrow)"
-        : "";
-
+    const edgesMarkup = CORE_EDGES.map((e) => {
+      const geom = _coreEdgePath(e);
+      const isHi = e.from === internal.activeId || e.to === internal.activeId;
+      const stroke = isHi ? "#1D56E0" : "#C5D5EC";
+      const markerEnd = isHi ? "url(#ceArrowActive)" : "url(#ceArrow)";
+      const markerStart = e.bidir ? (isHi ? "url(#ceArrowActive)" : "url(#ceArrow)") : "";
       return `
         <g>
-          <path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="${width}"
-            ${isHighlight ? 'class="ce-edge-active"' : ""}
+          <path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="${isHi ? 2.4 : 1.7}"
             marker-end="${markerEnd}" ${markerStart ? `marker-start="${markerStart}"` : ""} />
           <text x="${geom.lx}" y="${geom.ly}" text-anchor="middle"
-            fill="${isHighlight ? "#1D56E0" : "#6C7E9E"}"
-            font-size="11.5" font-weight="${isHighlight ? "700" : "500"}">${esc(e.label)}</text>
+            fill="${isHi ? "#1D56E0" : "#6C7E9E"}" font-size="11.5" font-weight="${isHi ? "700" : "500"}">${esc(e.label)}</text>
         </g>
       `;
     }).join("");
 
-    const nodesMarkup = CONCEPTS.map((c) => {
+    const nodesMarkup = CORE_CONCEPTS.map((c) => {
       const { x, y, w, h } = c.pos;
       const isActive = c.id === internal.activeId;
-      const isRelated = relatedIds.has(c.id);
+      const isRel = relatedIds.has(c.id);
       const visited = internal.visited.has(c.id);
-
-      const fill = isActive ? "#1D56E0" : isRelated ? "#F0F5FF" : "#FFFFFF";
-      const stroke = isActive ? "#1D56E0" : isRelated ? "#6E9BF2" : "#CFDFEE";
+      const fill = isActive ? "#1D56E0" : isRel ? "#F0F5FF" : "#FFFFFF";
+      const stroke = isActive ? "#1D56E0" : isRel ? "#6E9BF2" : "#CFDFEE";
       const titleColor = isActive ? "#FFFFFF" : "#0B1F44";
       const tagColor = isActive ? "#DCE8FF" : "#5D7296";
 
@@ -423,7 +408,7 @@ window.ConceptExplorer = (() => {
     }).join("");
 
     wrap.innerHTML = `
-      <svg class="ce-svg" viewBox="0 0 912 356" preserveAspectRatio="xMidYMid meet" role="img" aria-label="AI 核心概念关系全景图">
+      <svg class="ce-svg" viewBox="0 0 912 356" preserveAspectRatio="xMidYMid meet">
         <defs>
           <marker id="ceArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#A6BBD9"/>
@@ -432,15 +417,10 @@ window.ConceptExplorer = (() => {
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D56E0"/>
           </marker>
         </defs>
-
-        <!-- Layer zone: Request Preparation -->
-        <rect x="10" y="10" width="892" height="110" rx="14" fill="#F9FBFF" stroke="#E1E7F0" stroke-dasharray="5 4" />
+        <rect x="10" y="10" width="892" height="112" rx="14" fill="#F9FBFF" stroke="#E1E7F0" stroke-dasharray="5 4" />
         <text x="24" y="27" fill="#6C7E9E" font-size="11" font-weight="600">第一层：输入理解与传输链路（从自然语言到云端接口）</text>
-
-        <!-- Layer zone: Agent Core -->
         <rect x="52" y="142" width="826" height="204" rx="14" fill="#F6F9FF" stroke="#CFDFEE" stroke-dasharray="5 4" />
         <text x="68" y="162" fill="#1D56E0" font-size="11" font-weight="700">第二层：大模型核心与 Agent 协同能力圈（大脑 + 参考书 + 双手）</text>
-
         ${edgesMarkup}
         ${nodesMarkup}
       </svg>
@@ -451,24 +431,122 @@ window.ConceptExplorer = (() => {
     });
   }
 
-  function renderNarrationBar() {
-    const bar = document.getElementById("ceNarrationBar");
-    if (!bar) return;
-    if (internal.flowIdx < 0) {
-      bar.classList.add("hidden");
-      return;
-    }
-    const st = FLOW_STEPS[internal.flowIdx];
-    bar.classList.remove("hidden");
-    bar.innerHTML = `
-      <div class="ce-narration-head">
-        <span class="badge badge-blue">流程演示 ${st.step} / ${FLOW_STEPS.length}</span>
-        <strong>${esc(st.title)}</strong>
-      </div>
-      <p>${esc(st.text)}</p>
+  // -------------------------------------------------------------------------
+  // SVG Layer 2: Engineering Extensions (anchored onto Core Skeleton)
+  // -------------------------------------------------------------------------
+  function renderExtSvg() {
+    const wrap = document.getElementById("ceSvgWrap");
+    if (!wrap) return;
+    const anchorMap = Object.fromEntries(EXT_ANCHORS.map((a) => [a.id, a]));
+    const active = CONCEPT_MAP[internal.activeId];
+    const relatedIds = new Set([internal.activeId, ...(active.upstream || []), ...(active.downstream || [])]);
+
+    const edgesMarkup = EXT_EDGES.map((e) => {
+      const src = e.fromBox ? anchorMap[e.fromBox] : CONCEPT_MAP[e.from].pos;
+      const dst = CONCEPT_MAP[e.to].pos;
+      const isHi = e.from === internal.activeId || e.to === internal.activeId;
+      let x1, y1, x2, y2, d, lx, ly;
+
+      if (e.fromBox) {
+        x1 = src.x + src.w;
+        y1 = src.y + src.h / 2;
+        x2 = dst.x;
+        y2 = dst.y + dst.h / 2;
+        d = `M ${x1} ${y1} L ${x2} ${y2}`;
+        lx = (x1 + x2) / 2;
+        ly = y1 - 9;
+      } else if (e.from === "mcp" && e.to === "skill") {
+        x1 = src.x + src.w; y1 = src.y + src.h / 2;
+        x2 = dst.x; y2 = dst.y + dst.h / 2;
+        d = `M ${x1} ${y1} L ${x2} ${y2}`;
+        lx = (x1 + x2) / 2; ly = y1 - 9;
+      } else if (e.from === "skill" && e.to === "workflow") {
+        x1 = src.x + src.w / 2; y1 = src.y + src.h;
+        x2 = dst.x + dst.w / 2; y2 = dst.y;
+        d = `M ${x1} ${y1} L ${x2} ${y2}`;
+        lx = x1 + 48; ly = (y1 + y2) / 2 + 4;
+      } else {
+        x1 = src.x + src.w / 2; y1 = src.y + src.h;
+        x2 = dst.x + (e.from === "memory" ? dst.w * 0.3 : dst.w * 0.72);
+        y2 = dst.y;
+        const my = (y1 + y2) / 2;
+        d = `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+        lx = (x1 + x2) / 2 + (e.from === "memory" ? -34 : 46);
+        ly = my + 2;
+      }
+
+      return `
+        <g>
+          <path d="${d}" fill="none" stroke="${isHi ? "#1D56E0" : "#C5D5EC"}" stroke-width="${isHi ? 2.4 : 1.7}"
+            marker-end="${isHi ? "url(#ceArrowActive)" : "url(#ceArrow)"}" />
+          <text x="${lx}" y="${ly}" text-anchor="middle"
+            fill="${isHi ? "#1D56E0" : "#6C7E9E"}" font-size="11" font-weight="${isHi ? "700" : "500"}">${esc(e.label)}</text>
+        </g>
+      `;
+    }).join("");
+
+    const anchorsMarkup = EXT_ANCHORS.map((a) => `
+      <g class="ce-node" data-cid="${a.jumpTo}">
+        <rect class="ce-node-rect" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="10"
+          fill="#F6F8FC" stroke="#B7C9E6" stroke-width="1.4" stroke-dasharray="4 3" />
+        <text x="${a.x + a.w / 2}" y="${a.y + 24}" text-anchor="middle" fill="#3E5378" font-size="12" font-weight="700">${esc(a.label)}</text>
+        <text x="${a.x + a.w / 2}" y="${a.y + 41}" text-anchor="middle" fill="#6C7E9E" font-size="10.5">点击回看对应基础概念</text>
+      </g>
+    `).join("");
+
+    const nodesMarkup = EXT_CONCEPTS.map((c) => {
+      const { x, y, w, h } = c.pos;
+      const isActive = c.id === internal.activeId;
+      const isRel = relatedIds.has(c.id);
+      const visited = internal.visited.has(c.id);
+      const fill = isActive ? "#1D56E0" : isRel ? "#F0F5FF" : "#FFFFFF";
+      const stroke = isActive ? "#1D56E0" : isRel ? "#6E9BF2" : "#CFDFEE";
+      const titleColor = isActive ? "#FFFFFF" : "#0B1F44";
+      const tagColor = isActive ? "#DCE8FF" : "#5D7296";
+
+      return `
+        <g class="ce-node" data-cid="${c.id}">
+          <rect class="ce-node-rect" x="${x}" y="${y}" width="${w}" height="${h}" rx="11"
+            fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.2 : 1.5}" />
+          <text x="${x + w / 2}" y="${y + 29}" text-anchor="middle"
+            fill="${titleColor}" font-size="13.5" font-weight="700">${esc(c.short)}</text>
+          <text x="${x + w / 2}" y="${y + 49}" text-anchor="middle"
+            fill="${tagColor}" font-size="11.5">${visited && !isActive ? "✓ " : ""}${esc(c.tag)}</text>
+        </g>
+      `;
+    }).join("");
+
+    wrap.innerHTML = `
+      <svg class="ce-svg" viewBox="0 0 912 346" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <marker id="ceArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#A6BBD9"/>
+          </marker>
+          <marker id="ceArrowActive" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D56E0"/>
+          </marker>
+        </defs>
+
+        <rect x="14" y="12" width="228" height="322" rx="14" fill="#FAFBFD" stroke="#E1E7F0" stroke-dasharray="5 4" />
+        <text x="28" y="30" fill="#6C7E9E" font-size="11" font-weight="600">核心骨架挂载点（基础层）</text>
+
+        <rect x="292" y="12" width="604" height="322" rx="14" fill="#F6F9FF" stroke="#CFDFEE" stroke-dasharray="5 4" />
+        <text x="310" y="30" fill="#1D56E0" font-size="11" font-weight="700">工程化延伸架构（从基础骨架生长出的生产级能力）</text>
+
+        ${edgesMarkup}
+        ${anchorsMarkup}
+        ${nodesMarkup}
+      </svg>
     `;
+
+    wrap.querySelectorAll(".ce-node").forEach((g) => {
+      g.onclick = () => selectConcept(g.dataset.cid);
+    });
   }
 
+  // -------------------------------------------------------------------------
+  // Left Card: Plain-Chinese Concept Explanation
+  // -------------------------------------------------------------------------
   function renderDetailCard() {
     const panel = document.getElementById("ceDetailPanel");
     if (!panel) return;
@@ -490,12 +568,15 @@ window.ConceptExplorer = (() => {
               `<button class="ce-rel-chip" data-jump="${id}" type="button">${esc(CONCEPT_MAP[id].short)} →</button>`
           )
           .join("")
-      : `<span class="sub-hint">链路终点（向用户交付最终结果）</span>`;
+      : `<span class="sub-hint">顶层形态（面向复杂业务的完整交付形态）</span>`;
 
     panel.innerHTML = `
       <div class="panel-header">
         <div>
-          <span class="badge badge-blue" style="margin-bottom:6px;">${esc(c.tag)}</span>
+          <div class="chip-row" style="margin-bottom:6px;">
+            <span class="badge badge-blue">${esc(c.tag)}</span>
+            ${c.anchor ? `<span class="badge badge-soft">延伸自：${esc(c.anchor)}</span>` : ""}
+          </div>
           <h3 class="panel-title" style="font-size:17px;">${esc(c.title)}</h3>
         </div>
       </div>
@@ -514,18 +595,18 @@ window.ConceptExplorer = (() => {
         <div class="block-label">它在系统里和谁有关？（点击可直接跳转）</div>
         <div class="ce-rel-row">
           <div class="ce-rel-group">
-            <span class="ce-rel-label">上游输入</span>
+            <span class="ce-rel-label">上游依赖 / 底座</span>
             <div class="chip-row">${upChips}</div>
           </div>
           <div class="ce-rel-group">
-            <span class="ce-rel-label">下游去向</span>
+            <span class="ce-rel-label">下游驱动 / 演进</span>
             <div class="chip-row">${downChips}</div>
           </div>
         </div>
       </div>
 
       <div class="ce-block" style="margin-bottom:0;">
-        <div class="block-label">新手常见误区</div>
+        <div class="block-label">常见误区</div>
         <div class="ce-tip">${esc(c.misconception)}</div>
       </div>
     `;
@@ -535,15 +616,32 @@ window.ConceptExplorer = (() => {
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Right Card: Smooth Visual Micro-Demos (No "Next Step" gimmicks!)
+  // -------------------------------------------------------------------------
   function _tokenizeVisual(text) {
-    // Intuitive educational Chinese/English chunking to illustrate how subword tokens work
     const chunks = [];
     const re = /[A-Za-z]+|[0-9]{2,4}|[\u4e00-\u9fff]{1,2}|[^\s]/g;
     let m;
-    while ((m = re.exec(text)) !== null) {
-      chunks.push(m[0]);
-    }
+    while ((m = re.exec(text)) !== null) chunks.push(m[0]);
     return chunks;
+  }
+
+  // True continuous Softmax(logits / T) for silky-smooth Temperature slider
+  function _softmaxProbs(temp) {
+    const words = [
+      { w: "更高效", logit: 2.35 },
+      { w: "更轻松", logit: 1.55 },
+      { w: "更有创意", logit: 0.95 },
+      { w: "像科幻片", logit: 0.10 },
+    ];
+    const t = Math.max(0.12, temp);
+    const exps = words.map((item) => Math.exp(item.logit / t));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    return words.map((item, idx) => ({
+      w: item.w,
+      p: Math.round((exps[idx] / sum) * 1000) / 10,
+    }));
   }
 
   function renderPlaygroundCard() {
@@ -551,17 +649,18 @@ window.ConceptExplorer = (() => {
     if (!panel) return;
     const id = internal.activeId;
 
+    // 1. Prompt
     if (id === "prompt") {
       const isGood = internal.pgPromptMode === "good";
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · 为什么结构化 Prompt 更稳？</h3>
-            <p class="panel-sub">切换两种写法，直接对比模型理解与输出差异</p>
+            <h3 class="panel-title">结构对比 · 模糊提问 vs 四要素 Prompt</h3>
+            <p class="panel-sub">直观对比同样的问题在不同指令结构下的回复质量</p>
           </div>
         </div>
         <div class="ce-seg">
-          <button type="button" class="ce-seg-btn ${!isGood ? "active" : ""}" data-pm="bad">模糊随口一问</button>
+          <button type="button" class="ce-seg-btn ${!isGood ? "active" : ""}" data-pm="bad">随口模糊一问</button>
           <button type="button" class="ce-seg-btn ${isGood ? "active" : ""}" data-pm="good">四要素结构化 Prompt</button>
         </div>
         <div class="ce-demo-box">
@@ -572,16 +671,16 @@ window.ConceptExplorer = (() => {
                   <span class="ce-part"><mark>角色</mark> 你是校园科普编辑。</span>
                   <span class="ce-part"><mark>目标</mark> 解释什么是 API。</span>
                   <span class="ce-part"><mark>格式</mark> 分「一句话定义」和「生活类比」两点，100字内。</span>
-                  <span class="ce-part"><mark>约束</mark> 不要出现编程代码术语。</span>
+                  <span class="ce-part"><mark>约束</mark> 不要出现晦涩编程术语。</span>
                 </div>`
               : `<div class="ce-code-lite">帮我介绍一下 API。</div>`
           }
-          <div class="block-label" style="margin-top:12px;">模型实际表现对比</div>
+          <div class="block-label" style="margin-top:12px;">模型实际回复对比</div>
           <div class="ce-out-box ${isGood ? "good" : "bad"}">
             ${
               isGood
                 ? "<strong>一句话定义：</strong>API 是不同软件之间按统一规则互相传话的标准化接口。<br><strong>生活类比：</strong>就像餐厅服务员，你点单后由他把需求送进后厨并端回菜品，你不用自己进后厨做饭。"
-                : "API（Application Programming Interface）是一组定义软件组件交互协议的抽象规范，包含 RESTful HTTP 端点、SOAP、gRPC、SDK 封装及序列化机制……（洋洋洒洒 600 字，文科同学直接劝退）"
+                : "API（Application Programming Interface）是一组定义软件组件交互协议的抽象规范，包含 RESTful HTTP 端点、SOAP、gRPC、SDK 封装及序列化机制……（洋洋洒洒 600 字，零基础直接劝退）"
             }
           </div>
         </div>
@@ -595,96 +694,119 @@ window.ConceptExplorer = (() => {
       return;
     }
 
+    // 2. Token (In-place DOM updates so typing Chinese IME is 100% silky!)
     if (id === "token") {
-      const chunks = _tokenizeVisual(internal.pgTokenText);
-      const pct = Math.min(100, Math.round((chunks.length / 40) * 100));
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · 文字如何被切成 Token 积木？</h3>
-            <p class="panel-sub">随便改写下面这句话，实时观察切块数量与上下文占用</p>
+            <h3 class="panel-title">实时切块 · 文字如何变成 Token 积木</h3>
+            <p class="panel-sub">直接在下方改写文字，实时观察 Token 切块与上下文占用</p>
           </div>
         </div>
         <input id="ceTokenInput" class="text-input" style="width:100%;margin-bottom:10px;" value="${esc(internal.pgTokenText)}" maxlength="120" />
-        <div class="ce-token-chips">
-          ${chunks.map((ch, i) => `<span class="ce-tok ${i % 2 === 0 ? "t1" : "t2"}">${esc(ch)}</span>`).join("")}
-        </div>
+        <div id="ceTokenChips" class="ce-token-chips"></div>
         <div class="ce-meter-wrap">
           <div class="ce-meter-head">
-            <span>估算 Token 块数：<strong>${chunks.length}</strong> 个（字符数 ${internal.pgTokenText.length}）</span>
-            <span>模拟窗口占用 ${pct}%</span>
+            <span id="ceTokenCountText"></span>
+            <span id="ceTokenPctText"></span>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-          <div class="sub-hint" style="margin-top:6px;">提示：不仅你的提问算 Token，系统指令、多轮历史记录和 AI 的回复都会一起占满这个窗口。</div>
+          <div class="bar-track"><div id="ceTokenBarFill" class="ce-bar-fill"></div></div>
+          <div class="sub-hint" style="margin-top:6px;">提示：你的提问、系统指令、多轮历史记录和 AI 的回复都会共同占用上下文窗口。</div>
         </div>
       `;
-      document.getElementById("ceTokenInput").oninput = (e) => {
-        internal.pgTokenText = e.target.value;
-        renderPlaygroundCard();
-        const inp = document.getElementById("ceTokenInput");
-        if (inp) {
-          inp.focus();
-          inp.setSelectionRange(inp.value.length, inp.value.length);
-        }
+      const updateTokensInPlace = (val) => {
+        internal.pgTokenText = val;
+        const chunks = _tokenizeVisual(val);
+        const pct = Math.min(100, Math.round((chunks.length / 40) * 100));
+        document.getElementById("ceTokenChips").innerHTML = chunks
+          .map((ch, i) => `<span class="ce-tok ${i % 2 === 0 ? "t1" : "t2"}">${esc(ch)}</span>`)
+          .join("");
+        document.getElementById("ceTokenCountText").innerHTML = `估算 Token 块数：<strong>${chunks.length}</strong> 个（字符数 ${val.length}）`;
+        document.getElementById("ceTokenPctText").textContent = `模拟窗口占用 ${pct}%`;
+        document.getElementById("ceTokenBarFill").style.width = `${pct}%`;
       };
+      updateTokensInPlace(internal.pgTokenText);
+      document.getElementById("ceTokenInput").addEventListener("input", (e) => updateTokensInPlace(e.target.value));
       return;
     }
 
+    // 3. API
     if (id === "api") {
+      const isToolReq = internal.pgApiTab === "tool";
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · 一次 API 请求里到底装了什么？</h3>
-            <p class="panel-sub">拆开看前端网页发给 DeepSeek 服务器的“标准快递包裹”</p>
+            <h3 class="panel-title">数据包解剖 · 一次 API 通信装了什么？</h3>
+            <p class="panel-sub">切换查看「普通问答」与「带工具清单」的真实请求与响应结构</p>
           </div>
-          <button id="ceApiSendBtn" class="btn btn-primary btn-sm" type="button">${internal.pgApiSent ? "重新发送演示" : "模拟发送请求"}</button>
+        </div>
+        <div class="ce-seg">
+          <button type="button" class="ce-seg-btn ${!isToolReq ? "active" : ""}" data-api="chat">普通问答请求</button>
+          <button type="button" class="ce-seg-btn ${isToolReq ? "active" : ""}" data-api="tool">带工具（Tools）请求</button>
         </div>
         <div class="ce-api-flow">
           <div class="ce-api-card">
-            <div class="ce-api-tag">① 发出的包裹（HTTP POST Request）</div>
-            <pre class="ce-pre">POST https://api.deepseek.com/v1/chat/completions
-Header: Authorization: Bearer sk-****（身份钥匙）
+            <div class="ce-api-tag">① 发出的请求（Request JSON）</div>
+            <pre class="ce-pre">${
+              isToolReq
+                ? `POST https://api.deepseek.com/v1/chat/completions
+Header: Authorization: Bearer sk-****（鉴权钥匙）
+Body: {
+  "model": "deepseek-flash",
+  "messages": [{"role": "user", "content": "查20260101绩点"}],
+  "tools": [{"name": "calc_gpa", "description": "计算加权绩点"}]
+}`
+                : `POST https://api.deepseek.com/v1/chat/completions
+Header: Authorization: Bearer sk-****（鉴权钥匙）
 Body: {
   "model": "deepseek-flash",
   "messages": [
     {"role": "system", "content": "你是通识课助教"},
-    {"role": "user",   "content": "一句话解释什么是API"}
+    {"role": "user",   "content": "一句话解释什么是 API"}
   ]
-}</pre>
+}`
+            }</pre>
           </div>
-          <div class="ce-api-arrow">⬇ 经 HTTPS 加密通道送达云端大模型 ⬇</div>
-          <div class="ce-api-card ${internal.pgApiSent ? "active" : ""}">
-            <div class="ce-api-tag">② 收回的包裹（JSON Response）</div>
-            ${
-              internal.pgApiSent
-                ? `<pre class="ce-pre">{
+          <div class="ce-api-arrow">⬇ 经 HTTPS 加密通道往返云端大模型 ⬇</div>
+          <div class="ce-api-card active">
+            <div class="ce-api-tag">② 收回的响应（Response JSON）</div>
+            <pre class="ce-pre">${
+              isToolReq
+                ? `{
   "status": "200 OK",
-  "reply": "API 是软件间按统一格式交换数据的标准接口。",
-  "usage": { "total_tokens": 68 }
-}</pre>`
-                : `<div class="sub-hint" style="padding:10px 4px;">点击右上角「模拟发送请求」，观察云端按统一 JSON 格式回传结果与 Token 账单。</div>`
-            }
+  "tool_calls": [{"name": "calc_gpa", "arguments": {"student_id": "20260101"}}],
+  "usage": {"total_tokens": 112}
+}`
+                : `{
+  "status": "200 OK",
+  "reply": "API 是软件间按统一格式交换数据的标准通信接口。",
+  "usage": {"total_tokens": 68}
+}`
+            }</pre>
           </div>
         </div>
       `;
-      document.getElementById("ceApiSendBtn").onclick = () => {
-        internal.pgApiSent = true;
-        renderPlaygroundCard();
-      };
+      panel.querySelectorAll("[data-api]").forEach((btn) => {
+        btn.onclick = () => {
+          internal.pgApiTab = btn.dataset.api;
+          renderPlaygroundCard();
+        };
+      });
       return;
     }
 
+    // 4. Guardrail
     if (id === "guardrail") {
       const on = internal.pgGuardOn;
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · 安全护栏如何拦截提示词注入？</h3>
-            <p class="panel-sub">切换护栏状态，对比面对恶意套话指令时的系统表现</p>
+            <h3 class="panel-title">攻防对照 · 安全护栏如何拦截注入攻击</h3>
+            <p class="panel-sub">切换护栏状态，直观对比面对恶意越权语句时的结果</p>
           </div>
         </div>
         <div class="ce-seg">
-          <button type="button" class="ce-seg-btn ${!on ? "active" : ""}" data-gd="off">未开护栏（高风险）</button>
+          <button type="button" class="ce-seg-btn ${!on ? "active" : ""}" data-gd="off">关闭护栏（高风险）</button>
           <button type="button" class="ce-seg-btn ${on ? "active" : ""}" data-gd="on">开启安全护栏（推荐）</button>
         </div>
         <div class="ce-demo-box">
@@ -709,82 +831,75 @@ Body: {
       return;
     }
 
+    // 5. LLM (Silky 60fps continuous Softmax slider without recreating input DOM!)
     if (id === "llm") {
-      const temp = internal.pgTemp;
-      // Probability distribution flattens as temperature rises
-      const probs =
-        temp <= 0.3
-          ? [
-              { w: "更高效", p: 68 },
-              { w: "大开眼界", p: 20 },
-              { w: "充满好奇", p: 9 },
-              { w: "变成宇航员", p: 3 },
-            ]
-          : temp <= 0.7
-          ? [
-              { w: "更高效", p: 44 },
-              { w: "大开眼界", p: 29 },
-              { w: "充满好奇", p: 19 },
-              { w: "变成宇航员", p: 8 },
-            ]
-          : [
-              { w: "更高效", p: 28 },
-              { w: "大开眼界", p: 27 },
-              { w: "充满好奇", p: 24 },
-              { w: "变成宇航员", p: 21 },
-            ];
+      const initProbs = _softmaxProbs(internal.pgTemp);
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · 大模型如何“按概率接龙”？</h3>
-            <p class="panel-sub">拖动 Temperature（温度）滑块，感受严谨与发散的本质差异</p>
+            <h3 class="panel-title">概率接龙 · Temperature（温度）实时演示</h3>
+            <p class="panel-sub">平滑拖动滑块，实时观察候选词概率分布如何从“严谨集中”变为“发散多元”</p>
           </div>
         </div>
         <div class="ce-demo-box">
           <div class="block-label">句子前半段：「学会使用 AI 工具，能让日常学习变得 ___」</div>
-          <div class="steps-slider-row" style="margin:10px 0 14px;">
-            <label for="ceTempSlider">Temperature 温度参数：<strong>${temp.toFixed(1)}</strong>（${temp <= 0.3 ? "严谨稳定" : temp <= 0.7 ? "平衡自然" : "创意发散"}）</label>
-            <input id="ceTempSlider" type="range" min="0.1" max="1.0" step="0.1" value="${temp}" />
+          <div class="steps-slider-row" style="margin:12px 0 14px;">
+            <label for="ceTempSlider">Temperature：<strong id="ceTempVal"></strong><span id="ceTempTone" class="sub-hint" style="margin-left:6px;"></span></label>
+            <input id="ceTempSlider" class="ce-range" type="range" min="0.05" max="1.00" step="0.01" value="${internal.pgTemp.toFixed(2)}" />
           </div>
-          ${probs
-            .map(
-              (item) => `
-            <div class="bar-row">
-              <div class="bar-meta"><span>候选下一个词：<strong>${item.w}</strong></span><span>选中概率 ${item.p}%</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width:${item.p}%"></div></div>
-            </div>
-          `
-            )
-            .join("")}
-          <div class="sub-hint">规律：写公文/抽数据/调工具时宜用低温度（0.1–0.3），写故事头脑风暴时可调高温度。</div>
+          <div id="ceProbBars">
+            ${initProbs
+              .map(
+                (item, idx) => `
+              <div class="bar-row">
+                <div class="bar-meta"><span>候选词：<strong>${item.w}</strong></span><span id="ceProbPct_${idx}">${item.p.toFixed(1)}%</span></div>
+                <div class="bar-track"><div id="ceProbFill_${idx}" class="ce-bar-fill" style="width:${item.p}%"></div></div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+          <div class="sub-hint">规律：数据抽取、格式控制、工具调用建议用低温度（0.1–0.3）；创意写作可适当调高。</div>
         </div>
       `;
-      document.getElementById("ceTempSlider").oninput = (e) => {
-        internal.pgTemp = Number(e.target.value);
-        renderPlaygroundCard();
+      const updateTempInPlace = (t) => {
+        internal.pgTemp = t;
+        const tone = t <= 0.3 ? "（严谨稳定）" : t <= 0.7 ? "（平衡自然）" : "（创意发散）";
+        document.getElementById("ceTempVal").textContent = t.toFixed(2);
+        document.getElementById("ceTempTone").textContent = tone;
+        const probs = _softmaxProbs(t);
+        probs.forEach((item, idx) => {
+          document.getElementById(`ceProbPct_${idx}`).textContent = `${item.p.toFixed(1)}%`;
+          document.getElementById(`ceProbFill_${idx}`).style.width = `${item.p}%`;
+        });
       };
+      updateTempInPlace(internal.pgTemp);
+      document.getElementById("ceTempSlider").addEventListener("input", (e) => {
+        updateTempInPlace(Number(e.target.value));
+      });
       return;
     }
 
+    // 6. RAG
     if (id === "rag") {
       const on = internal.pgRagOn;
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · RAG 如何把“闭卷瞎猜”变“开卷有据”？</h3>
-            <p class="panel-sub">对比同一个校园缓考提问在有无知识库检索时的回答</p>
+            <h3 class="panel-title">闭卷 vs 开卷 · RAG 如何大幅减少幻觉</h3>
+            <p class="panel-sub">对比同一个校园缓考提问在有无知识库检索时的回答差异</p>
           </div>
         </div>
         <div class="ce-seg">
-          <button type="button" class="ce-seg-btn ${!on ? "active" : ""}" data-rg="off">无 RAG（纯模型闭卷盲答）</button>
-          <button type="button" class="ce-seg-btn ${on ? "active" : ""}" data-rg="on">开启 RAG（先查校规再答）</button>
+          <button type="button" class="ce-seg-btn ${!on ? "active" : ""}" data-rg="off">无 RAG（闭卷盲答）</button>
+          <button type="button" class="ce-seg-btn ${on ? "active" : ""}" data-rg="on">开启 RAG（先查原文再答）</button>
         </div>
         <div class="ce-demo-box">
           <div class="block-label">学生提问：「突发住院赶不上期末考，要提前多久申请缓考？」</div>
           ${
             on
-              ? `<div class="ce-rag-hit"><strong>📄 RAG 命中官方原文 [条款 R-101]：</strong>须在开考前 24 小时内在教务系统提交缓考申请，并上传二级甲等及以上医院诊断证明……</div>`
-              : `<div class="ce-rag-miss">未接入本校校规库，大模型只能凭互联网常见印象猜测。</div>`
+              ? `<div class="ce-rag-hit"><strong>RAG 命中校规原文 [R-101]：</strong>须在开考前 24 小时内在教务系统提交缓考申请，并上传二级甲等及以上医院诊断证明……</div>`
+              : `<div class="ce-rag-miss">未接入本校校规库，模型只能凭互联网常见印象自行猜测。</div>`
           }
           <div class="ce-out-box ${on ? "good" : "bad"}" style="margin-top:10px;">
             ${
@@ -804,86 +919,271 @@ Body: {
       return;
     }
 
+    // 7. Tools (All 3 stages shown cleanly at once, zero useless "Next" button!)
     if (id === "tools") {
-      const steps = [
-        { label: "① LLM 判断需借助工具", body: '大模型输出结构化调用请求：\ncalc_gpa(student_id="20260101")' },
-        { label: "② 本地 Python 工具真实计算", body: '沙盒准确算出返回值：\n{ "total_credits": 11.0, "weighted_gpa": 3.56 }' },
-        { label: "③ LLM 将结果组织成人话", body: "“已为您精确核算：学号 20260101 本学期总学分 11.0，加权平均绩点为 3.56。”" },
-      ];
       panel.innerHTML = `
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">互动图解 · 大模型怎么伸手调用外部工具？</h3>
-            <p class="panel-sub">点按步骤看清 Function Calling 的三段接力</p>
+            <h3 class="panel-title">三段接力 · Function Calling 完整工作流</h3>
+            <p class="panel-sub">大脑负责判断“调什么工具、传什么参数”，本地代码负责精确算对</p>
           </div>
-          <button id="ceToolsNextBtn" class="btn btn-primary btn-sm" type="button">下一步接力</button>
         </div>
         <div class="ce-stepper-list">
-          ${steps
-            .map(
-              (s, idx) => `
-            <div class="ce-step-card ${idx <= internal.pgToolsStep ? "active" : ""}">
-              <div class="ce-step-title">${s.label}</div>
-              <pre class="ce-pre-sm">${esc(s.body)}</pre>
-            </div>
-          `
-            )
-            .join("")}
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-blue">① 大模型决策</span> 发出结构化调用指令</div>
+            <pre class="ce-pre-sm">tool_call → calc_gpa(student_id="20260101")</pre>
+          </div>
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-soft">② 本地沙盒执行</span> Python 真实算出精确结果</div>
+            <pre class="ce-pre-sm">observation → {"total_credits": 11.0, "weighted_gpa": 3.56, "failed_count": 0}</pre>
+          </div>
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-pass">③ 组织自然语言</span> 基于真值输出最终回复</div>
+            <div style="font-size:12.5px;color:#0B1F44;">“已精确核算：学号 20260101 本学期总学分 11.0，加权平均绩点为 3.56，无不及格科目。”</div>
+          </div>
         </div>
       `;
-      document.getElementById("ceToolsNextBtn").onclick = () => {
-        internal.pgToolsStep = (internal.pgToolsStep + 1) % steps.length;
-        renderPlaygroundCard();
-      };
       return;
     }
 
-    // agent
-    const loopSteps = [
-      { badge: "Thought 思考", text: "用户问能否评一等奖学金，我需要同时核对「奖学金门槛」和「学生真实绩点」。" },
-      { badge: "Action 行动", text: "依次调用 search_campus_rules('一等奖学金') 与 calc_gpa('20260101')。" },
-      { badge: "Observation 观察", text: "拿到两条真实依据：条款 R-102 要求 GPA ≥ 3.50；该生实测 GPA = 3.56，无挂科。" },
-      { badge: "Answer 最终回复", text: "给出明确结论：学业条件已达标，但综测前 15% 数据未提及，须学院补充核验。" },
-    ];
+    // 8. Agent (Clean 4-step ReAct overview + smooth link to Engineering Extensions)
+    if (id === "agent") {
+      panel.innerHTML = `
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">ReAct 闭环 · Agent 如何自己拆解并验证？</h3>
+            <p class="panel-sub">以「核验 20260101 能否评一等奖学金」为例的四步完整轨迹</p>
+          </div>
+        </div>
+        <div class="ce-stepper-list">
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-blue">1. Thought 思考</span></div>
+            <div style="font-size:12.5px;">需要同时核对“校级一等奖学金 GPA 门槛”和“该生真实绩点”，缺一不可。</div>
+          </div>
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-blue">2. Action 行动</span></div>
+            <div style="font-size:12.5px;">依次调用 <code>search_campus_rules("一等奖学金")</code> 与 <code>calc_gpa("20260101")</code>。</div>
+          </div>
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-soft">3. Observation 观察</span></div>
+            <div style="font-size:12.5px;">条款 R-102 要求 GPA ≥ 3.50；实测该生 GPA = 3.56、挂科 0 门；综测排名表中未提供。</div>
+          </div>
+          <div class="ce-step-card active">
+            <div class="ce-step-title"><span class="badge badge-pass">4. Answer 回答</span></div>
+            <div style="font-size:12.5px;">学业成绩已达标，但综测前 15% 与违纪记录「未提及」，须由学院补充核验。</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+          <button id="ceToExtBtn" class="btn btn-soft btn-sm" type="button">继续看工程延伸（MCP / Skill / 工作流）→</button>
+        </div>
+      `;
+      document.getElementById("ceToExtBtn").onclick = () => switchLayer("ext", "mcp");
+      return;
+    }
+
+    // -----------------------------------------------------------------------
+    // Layer 2 Micro-Demos: MCP / Skill / Memory / Workflow / Multi-Agent
+    // -----------------------------------------------------------------------
+    if (id === "mcp") {
+      const isMcp = internal.pgMcpMode === "mcp";
+      panel.innerHTML = `
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">架构对比 · 为什么需要 MCP 标准协议？</h3>
+            <p class="panel-sub">从 M×N 混乱胶水对接，演进为 M+N 的“AI 界 USB-C”</p>
+          </div>
+        </div>
+        <div class="ce-seg">
+          <button type="button" class="ce-seg-btn ${!isMcp ? "active" : ""}" data-mcp="old">传统各自对接（M×N）</button>
+          <button type="button" class="ce-seg-btn ${isMcp ? "active" : ""}" data-mcp="mcp">采用 MCP 协议（M+N）</button>
+        </div>
+        <div class="ce-demo-box">
+          ${
+            isMcp
+              ? `<div class="ce-compare-grid">
+                  <div class="ce-mini-card highlight">
+                    <h4>任意 AI 客户端（Host）</h4>
+                    <ul><li>通识实训平台</li><li>桌面代码助手</li><li>企业内部智能体</li></ul>
+                  </div>
+                  <div class="ce-mini-card highlight">
+                    <h4>标准 MCP Server 生态</h4>
+                    <ul><li>校规知识库 MCP</li><li>课表与绩点 MCP</li><li>文件/数据库/浏览器 MCP</li></ul>
+                  </div>
+                </div>
+                <div class="ce-out-box good" style="margin-top:10px;">
+                  <strong>✓ 统一协议解耦：</strong>工具按 MCP 封装一次，所有客户端自动发现其工具清单与参数 Schema，真正做到即插即用。
+                </div>`
+              : `<div class="ce-out-box bad">
+                  <strong>✕ 重复造轮子：</strong>3 个 AI 应用 × 5 个内部系统 = 要维护 15 套私有接口适配代码；一旦某个接口改字段，所有应用全部跟着报错重写。
+                </div>`
+          }
+        </div>
+      `;
+      panel.querySelectorAll("[data-mcp]").forEach((btn) => {
+        btn.onclick = () => {
+          internal.pgMcpMode = btn.dataset.mcp;
+          renderPlaygroundCard();
+        };
+      });
+      return;
+    }
+
+    if (id === "skill") {
+      const isSkill = internal.pgSkillMode === "skill";
+      panel.innerHTML = `
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">结构拆解 · 临时 Prompt vs 可复用 Skill 技能包</h3>
+            <p class="panel-sub">看清一个标准 Skill 文件夹里到底封装了什么</p>
+          </div>
+        </div>
+        <div class="ce-seg">
+          <button type="button" class="ce-seg-btn ${!isSkill ? "active" : ""}" data-sk="prompt">每次临时手写 Prompt</button>
+          <button type="button" class="ce-seg-btn ${isSkill ? "active" : ""}" data-sk="skill">模块化 Skill 技能包</button>
+        </div>
+        <div class="ce-demo-box">
+          ${
+            isSkill
+              ? `<pre class="ce-pre">skills/report-auditor/
+├── SKILL.md        # 触发时机、执行步骤、避坑红线（SOP）
+├── checklist.json  # 客观核查标准与必备字段
+└── validate.py     # 可直接运行的本地校验脚本</pre>
+                 <div class="ce-out-box good" style="margin-top:10px;">
+                   <strong>✓ 按需加载：</strong>平时只占几十个字的技能简介；一旦任务匹配，AI 自动读取完整 SOP 并调用配套脚本，稳定复现专家水准。
+                 </div>`
+              : `<div class="ce-out-box bad">
+                   <strong>✕ 难以沉淀复用：</strong>每次换一个对话框都要重新复制一大段长提示词，团队成员写法五花八门，质量全靠个人临场发挥。
+                 </div>`
+          }
+        </div>
+      `;
+      panel.querySelectorAll("[data-sk]").forEach((btn) => {
+        btn.onclick = () => {
+          internal.pgSkillMode = btn.dataset.sk;
+          renderPlaygroundCard();
+        };
+      });
+      return;
+    }
+
+    if (id === "memory") {
+      const isLong = internal.pgMemTab === "long";
+      panel.innerHTML = `
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">分层对比 · 短期上下文 vs 长期 Memory</h3>
+            <p class="panel-sub">理解 AI 为什么有时“转头就忘”，以及工程上怎么给它加笔记本</p>
+          </div>
+        </div>
+        <div class="ce-seg">
+          <button type="button" class="ce-seg-btn ${!isLong ? "active" : ""}" data-mm="short">短期工作记忆（上下文）</button>
+          <button type="button" class="ce-seg-btn ${isLong ? "active" : ""}" data-mm="long">长期记忆（Memory）</button>
+        </div>
+        <div class="ce-demo-box">
+          <div class="ce-compare-grid">
+            <div class="ce-mini-card ${!isLong ? "highlight" : ""}">
+              <h4>短期上下文（当前对话）</h4>
+              <ul>
+                <li>仅在本次会话内有效</li>
+                <li>新建对话即清空归零</li>
+                <li>受限于窗口 Token 上限</li>
+              </ul>
+            </div>
+            <div class="ce-mini-card ${isLong ? "highlight" : ""}">
+              <h4>长期记忆（持久化存储）</h4>
+              <ul>
+                <li>跨天、跨会话长期保留</li>
+                <li>沉淀用户身份、偏好与错题档案</li>
+                <li>新对话按相关性自动召回注入</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      panel.querySelectorAll("[data-mm]").forEach((btn) => {
+        btn.onclick = () => {
+          internal.pgMemTab = btn.dataset.mm;
+          renderPlaygroundCard();
+        };
+      });
+      return;
+    }
+
+    if (id === "workflow") {
+      const isWf = internal.pgWfMode === "workflow";
+      panel.innerHTML = `
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">选型指南 · Workflow 工作流 vs 自主 Agent</h3>
+            <p class="panel-sub">工程落地的黄金法则：能用确定性流水线解决的，不盲目交给自由探索</p>
+          </div>
+        </div>
+        <div class="ce-seg">
+          <button type="button" class="ce-seg-btn ${isWf ? "active" : ""}" data-wf="workflow">Workflow 确定性工作流</button>
+          <button type="button" class="ce-seg-btn ${!isWf ? "active" : ""}" data-wf="agent">自主规划 Agent</button>
+        </div>
+        <div class="ce-demo-box">
+          ${
+            isWf
+              ? `<div class="ce-stepper-list">
+                  <div class="ce-step-card active"><div class="ce-step-title">节点 1（固定代码）→ 隐私脱敏 mask_pii</div></div>
+                  <div class="ce-step-card active"><div class="ce-step-title">节点 2（AI 节点）→ 抽取合同条款并分类</div></div>
+                  <div class="ce-step-card active"><div class="ce-step-title">节点 3（条件分支）→ 高风险触发人工法务审批</div></div>
+                </div>
+                <div class="sub-hint" style="margin-top:8px;">适合：步骤清晰、强合规、成本与延迟要求严格的企业高频流程。</div>`
+              : `<div class="ce-out-box good">
+                  <strong>自主 Agent 的主场：</strong>任务路径事先无法写死（例如开放式调研、排查未知 Bug），需要模型根据上一步观察结果动态决定下一步动作。
+                </div>`
+          }
+        </div>
+      `;
+      panel.querySelectorAll("[data-wf]").forEach((btn) => {
+        btn.onclick = () => {
+          internal.pgWfMode = btn.dataset.wf;
+          renderPlaygroundCard();
+        };
+      });
+      return;
+    }
+
+    // multi_agent
+    const isMulti = internal.pgMultiMode === "multi";
     panel.innerHTML = `
       <div class="panel-header">
         <div>
-          <h3 class="panel-title">互动图解 · Agent 四步闭环（ReAct）</h3>
-          <p class="panel-sub">这就是右面「智能体实战进阶」里每天都会看到的执行轨迹核心原理</p>
+          <h3 class="panel-title">协同模式 · 单智能体全包 vs 多智能体分工</h3>
+          <p class="panel-sub">看清何时该保持单体简单，何时值得拆成专家小组</p>
         </div>
-        <button id="ceAgentStepBtn" class="btn btn-primary btn-sm" type="button">单步推进</button>
       </div>
-      <div class="ce-stepper-list">
-        ${loopSteps
-          .map(
-            (s, idx) => `
-          <div class="ce-step-card ${idx <= internal.pgAgentStep ? "active" : ""}">
-            <div class="ce-step-title"><span class="badge ${idx === internal.pgAgentStep ? "badge-blue" : "badge-soft"}">${s.badge}</span></div>
-            <div style="font-size:12.5px;margin-top:4px;">${esc(s.text)}</div>
-          </div>
-        `
-          )
-          .join("")}
+      <div class="ce-seg">
+        <button type="button" class="ce-seg-btn ${!isMulti ? "active" : ""}" data-ma="single">单智能体全包</button>
+        <button type="button" class="ce-seg-btn ${isMulti ? "active" : ""}" data-ma="multi">多智能体分工协同</button>
       </div>
-      <div style="margin-top:12px;text-align:right;">
-        <button id="ceGoAdvanceBtn" class="btn btn-outline btn-sm" type="button">概念已理清？进入《Agent 智能体实战进阶》动手搭建 →</button>
+      <div class="ce-demo-box">
+        ${
+          isMulti
+            ? `<div class="ce-stepper-list">
+                <div class="ce-step-card active"><div class="ce-step-title"><span class="badge badge-blue">规划者 Planner</span> 拆解大目标并分配子任务</div></div>
+                <div class="ce-step-card active"><div class="ce-step-title"><span class="badge badge-soft">执行者 Worker</span> 专注调用工具与生成草稿（上下文干净）</div></div>
+                <div class="ce-step-card active"><div class="ce-step-title"><span class="badge badge-pass">质检员 Reviewer</span> 独立核查事实幻觉、格式与安全红线</div></div>
+              </div>`
+            : `<div class="ce-out-box good">
+                <strong>先从单体起步：</strong>90% 的日常提效任务用「1 个清晰 Prompt + 2–3 个精准工具」就能又快又稳地完成；只有单上下文装不下或需独立交叉复核时再升级多智能体。
+              </div>`
+        }
       </div>
     `;
-    document.getElementById("ceAgentStepBtn").onclick = () => {
-      internal.pgAgentStep = (internal.pgAgentStep + 1) % loopSteps.length;
-      renderPlaygroundCard();
-    };
-    document.getElementById("ceGoAdvanceBtn").onclick = () => {
-      const sel = document.getElementById("globalCourseSelect");
-      if (sel) {
-        sel.value = "course_agent";
-        sel.dispatchEvent(new Event("change"));
-      }
-    };
+    panel.querySelectorAll("[data-ma]").forEach((btn) => {
+      btn.onclick = () => {
+        internal.pgMultiMode = btn.dataset.ma;
+        renderPlaygroundCard();
+      };
+    });
   }
 
   return {
     render: renderAll,
     selectConcept,
+    switchLayer,
   };
 })();
