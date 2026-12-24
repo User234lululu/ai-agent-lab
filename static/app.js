@@ -1640,7 +1640,10 @@
                 (r) => `
               <tr class="clickable" data-sid="${escHtml(r.id)}">
                 <td>${escHtml((r.started_at || "").slice(0, 16))}</td>
-                <td><strong>${escHtml(r.task_title)}</strong></td>
+                <td>
+                  <strong>${escHtml(r.task_title)}</strong>
+                  ${r.is_demo ? '<span class="badge badge-demo" style="margin-left:6px;">示例数据</span>' : ""}
+                </td>
                 <td>${escHtml(r.course_name)} · <span class="badge badge-soft">${escHtml(r.module_name)}</span></td>
                 <td><span class="badge ${r.passed ? "badge-pass" : "badge-fail"}">${r.passed ? "已通关" : "未通关"}</span></td>
                 <td>${r.total_rounds} 轮</td>
@@ -1670,7 +1673,7 @@
       const rounds = detail.rounds || [];
 
       $("drawerTitle").textContent = `${ses.task_title} · 逐轮演进对比`;
-      $("drawerMeta").textContent = `${ses.course_name} ｜ ${ses.module_name} ｜ 共 ${rounds.length} 轮提交 ｜ 最佳 ${ses.best_score} 分`;
+      $("drawerMeta").textContent = `${ses.is_demo ? "【示例数据】 " : ""}${ses.course_name} ｜ ${ses.module_name} ｜ 共 ${rounds.length} 轮提交 ｜ 最佳 ${ses.best_score} 分`;
 
       let toRound = focusRoundNo || (rounds.length ? rounds[rounds.length - 1].round_no : 1);
       let fromRound = Math.max(0, toRound - 1);

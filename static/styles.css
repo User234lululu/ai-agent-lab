@@ -425,6 +425,13 @@ textarea.text-input {
   border: 1px solid #F5C2C2;
 }
 
+.badge-demo {
+  background: var(--surface);
+  color: var(--ink-muted);
+  border: 1px dashed #B5C4DC;
+  font-weight: 500;
+}
+
 .panel {
   background: var(--white);
   border: 1px solid var(--border-soft);
