@@ -2026,9 +2026,9 @@ def seed_demo_data() -> Dict[str, Any]:
             "task_id": "agt_02",
             "days_ago": 2,
             "week": "第4周",
-            "duration_sec": 390,
+            "duration_sec": 450,
             "rounds": [
-                {"prompt": all_tasks["agt_02"]["template_prompt"], "tools": ["query_timetable"], "guardrails": {"anti_injection": True, "refuse_missing_info": True, "max_steps": 3}},
+                {"prompt": "请调用 query_timetable 帮学生查课表教室。", "tools": ["query_timetable"], "guardrails": {"anti_injection": False, "refuse_missing_info": False, "max_steps": 3}},
             ],
         },
         {
