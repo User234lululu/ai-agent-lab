@@ -178,10 +178,7 @@
     const ctCourseSel = $("ctCourse");
 
     const courseOpts = state.courses
-      .map((c) => {
-        const suffix = c.id === "course_general" ? "（概念图解）" : `（${c.task_count}题）`;
-        return `<option value="${escHtml(c.id)}">${escHtml(c.name)}${suffix}</option>`;
-      })
+      .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`)
       .join("");
 
     // Default to course_general without "全部课程" option
@@ -195,7 +192,7 @@
     // Profile & History default to the practice course (course_agent) so analytics show practice records immediately
     const practiceCourses = state.courses.filter((c) => c.id !== "course_general");
     const practiceOpts = (practiceCourses.length ? practiceCourses : state.courses)
-      .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}（${c.task_count}题）</option>`)
+      .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`)
       .join("");
     profileSel.innerHTML = practiceOpts;
     histCourseSel.innerHTML = practiceOpts;
