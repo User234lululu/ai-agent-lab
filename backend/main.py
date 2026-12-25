@@ -122,7 +122,9 @@ async def health():
 
 
 def _can_edit_server_config(request: Request) -> bool:
-    """SET-01 P0: Restrict server API key & mode mutations to localhost or explicit admin token."""
+    """SET-01 P0: Restrict server API key & mode mutations to localhost, admin token, or explicit remote-config opt-in."""
+    if os.environ.get("AI_AGENT_LAB_ALLOW_REMOTE_CONFIG", "").strip().lower() in ("1", "true", "yes"):
+        return True
     admin_token = os.environ.get("AI_AGENT_LAB_ADMIN_TOKEN", "").strip()
     if admin_token and request.headers.get("X-Admin-Token", "").strip() == admin_token:
         return True

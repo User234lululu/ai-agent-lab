@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>面向人工智能通识教育的智能体实训与能力画像系统</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261225v32m" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261225v32p" />
   <script src="/static/vendor/echarts.min.js"></script>
 </head>
 <body>
@@ -89,6 +89,7 @@
                 <span class="mdp-current" id="moduleDockLabel">学概念</span>
               </button>
               <div class="quick-course-switch module-dock-panel" id="quickCourseSwitch" role="tablist" aria-label="主学习模块切换">
+                <span class="dock-liquid-pill" id="labDockPillSlider" aria-hidden="true"></span>
                 <button type="button" class="quick-course-btn active" data-quick-course="course_general" role="tab" aria-selected="true">
                   <span class="qc-title">学概念</span>
                   <span class="qc-sub">AI 原理图谱 · 词典 · API 与生态</span>
@@ -105,6 +106,7 @@
 
           <!-- V3.1 Single Mode Switcher inside 做实训: 引导实训 | 自由实训 -->
           <div class="gv31-mode-bar hidden" id="practiceModeSwitchBar" role="tablist" aria-label="实训模式切换">
+            <span class="dock-liquid-pill mode-liquid-pill" id="practiceModeSlider" aria-hidden="true"></span>
             <button type="button" class="gv31-mode-btn active" data-practice-mode="guided" role="tab" aria-selected="true">引导实训</button>
             <button type="button" class="gv31-mode-btn" data-practice-mode="free" role="tab" aria-selected="false">自由实训</button>
           </div>
@@ -361,6 +363,7 @@
                   <span class="mdp-current" id="profileDockLabel">综合总览</span>
                 </button>
                 <div class="quick-course-switch module-dock-panel" id="profileSubTabs" role="tablist" aria-label="能力画像视图切换">
+                  <span class="dock-liquid-pill" id="profileDockPillSlider" aria-hidden="true"></span>
                   <button class="quick-course-btn subtab-btn active" data-tab="overview" type="button" role="tab" aria-selected="true">
                     <span class="qc-title">综合总览</span>
                     <span class="qc-sub">核心指标 · 六维雷达 · 错因热力</span>
@@ -792,9 +795,9 @@
   <script src="/static/guided_configs.js?v=20261225v31"></script>
   <script src="/static/guided_configs_p2.js?v=20261225v31"></script>
   <script src="/static/guided_engine.js?v=20261225v31"></script>
-  <script src="/static/guided_v31.js?v=20261225v32d"></script>
+  <script src="/static/guided_v31.js?v=20261225v32p"></script>
   <script src="/static/concepts_extended.js?v=20261225v31"></script>
-  <script src="/static/concepts.js?v=20261225v32k"></script>
-  <script src="/static/app.js?v=20261225v32l"></script>
+  <script src="/static/concepts.js?v=20261225v32n"></script>
+  <script src="/static/app.js?v=20261225v32p"></script>
 </body>
 </html>

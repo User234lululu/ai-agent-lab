@@ -606,6 +606,7 @@ window.GuidedV31 = (() => {
         </div>
 
         <nav class="gv31-nav" aria-label="六项引导实训导航">
+          <span class="dock-liquid-pill gv31-nav-liquid" id="gvNavLiquidPill" aria-hidden="true"></span>
           ${navHtml}
           <button type="button" class="gv31-nav-btn gv31-nav-summary ${st.activeView === "summary" ? "active" : ""}" data-gv-nav="summary">
             <span class="gv31-nav-lbl">六项成果</span>
@@ -1734,7 +1735,55 @@ window.GuidedV31 = (() => {
         body = renderTask01();
     }
     mountEl.innerHTML = renderChrome(body);
+    syncGvNavLiquidPill();
     bindEvents();
+  }
+
+  let _lastGvNavState = null;
+
+  function syncGvNavLiquidPill() {
+    const nav = mountEl?.querySelector(".gv31-nav");
+    const pill = mountEl?.querySelector("#gvNavLiquidPill");
+    const activeBtn = nav?.querySelector(".gv31-nav-btn.active");
+    if (!nav || !pill || !activeBtn) return;
+
+    const nextRect = {
+      left: activeBtn.offsetLeft,
+      top: activeBtn.offsetTop,
+      width: activeBtn.offsetWidth,
+      height: activeBtn.offsetHeight,
+      view: st.activeView,
+    };
+    if (!nextRect.width || !nextRect.height) return;
+
+    const reduceMotion = document.body.classList.contains("pref-reduced-motion");
+    const changed = Boolean(_lastGvNavState && _lastGvNavState.view !== nextRect.view && !reduceMotion);
+
+    if (changed) {
+      pill.classList.add("no-anim");
+      pill.style.width = `${_lastGvNavState.width}px`;
+      pill.style.height = `${_lastGvNavState.height}px`;
+      pill.style.transform = `translate3d(${_lastGvNavState.left}px, ${_lastGvNavState.top}px, 0)`;
+      pill.style.opacity = "1";
+      void pill.offsetWidth;
+      pill.classList.remove("no-anim");
+      pill.style.width = `${nextRect.width}px`;
+      pill.style.height = `${nextRect.height}px`;
+      pill.style.transform = `translate3d(${nextRect.left}px, ${nextRect.top}px, 0)`;
+      pill.classList.remove("is-squish");
+      void pill.offsetWidth;
+      pill.classList.add("is-squish");
+      clearTimeout(pill._sqTimer);
+      pill._sqTimer = setTimeout(() => pill.classList.remove("is-squish"), 600);
+    } else {
+      pill.classList.add("no-anim");
+      pill.style.width = `${nextRect.width}px`;
+      pill.style.height = `${nextRect.height}px`;
+      pill.style.transform = `translate3d(${nextRect.left}px, ${nextRect.top}px, 0)`;
+      pill.style.opacity = "1";
+      requestAnimationFrame(() => pill.classList.remove("no-anim"));
+    }
+    _lastGvNavState = nextRect;
   }
 
   async function runT1() {

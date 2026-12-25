@@ -479,6 +479,7 @@ window.ConceptExplorer = (() => {
       <div class="panel concept-map-panel">
         <div class="concept-nav-header">
           <div class="ce-layer-tabs" id="ceLayerTabs" role="tablist" aria-label="通识学习分区">
+            <span class="ce-liquid-pill" id="ceLiquidPill" aria-hidden="true"></span>
             <button type="button" class="ce-layer-btn active" data-layer="core" role="tab">核心骨架</button>
             <button type="button" class="ce-layer-btn" data-layer="ext" role="tab">工程延伸</button>
             <button type="button" class="ce-layer-btn" data-layer="glossary" role="tab">AI 词典</button>
@@ -521,6 +522,11 @@ window.ConceptExplorer = (() => {
       if (!btn) return;
       switchLayer(btn.dataset.layer);
     };
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => syncLiquidPill(false));
+      ro.observe(tabsEl);
+    }
+    window.addEventListener("resize", () => syncLiquidPill(false));
     tabsEl.addEventListener("keydown", (e) => {
       const btns = Array.from(tabsEl.querySelectorAll("[data-layer]"));
       const curIdx = btns.findIndex((b) => b.dataset.layer === internal.activeLayer);
@@ -700,6 +706,50 @@ window.ConceptExplorer = (() => {
     }
   }
 
+  let _pillInitialized = false;
+  let _pillSquishTimer = null;
+
+  function syncLiquidPill(animate) {
+    const tabsEl = document.getElementById("ceLayerTabs");
+    const pill = document.getElementById("ceLiquidPill");
+    if (!tabsEl || !pill) return;
+    const activeBtn = tabsEl.querySelector(".ce-layer-btn.active");
+    if (!activeBtn) return;
+
+    const left = activeBtn.offsetLeft;
+    const top = activeBtn.offsetTop;
+    const w = activeBtn.offsetWidth;
+    const h = activeBtn.offsetHeight;
+    if (!w || !h) return;
+
+    const reduceMotion = document.body.classList.contains("pref-reduced-motion");
+    const shouldAnimate = Boolean(animate && _pillInitialized && !reduceMotion);
+
+    if (!shouldAnimate) {
+      pill.classList.add("no-anim");
+    } else {
+      pill.classList.remove("no-anim");
+    }
+
+    pill.style.width = `${w}px`;
+    pill.style.height = `${h}px`;
+    pill.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    pill.style.opacity = "1";
+
+    if (shouldAnimate) {
+      pill.classList.remove("is-squish");
+      void pill.offsetWidth;
+      pill.classList.add("is-squish");
+      clearTimeout(_pillSquishTimer);
+      _pillSquishTimer = setTimeout(() => pill.classList.remove("is-squish"), 460);
+    } else {
+      requestAnimationFrame(() => {
+        pill.classList.remove("no-anim");
+      });
+    }
+    _pillInitialized = true;
+  }
+
   function updateVisuals() {
     // Sync layer tabs
     document.querySelectorAll("#ceLayerTabs .ce-layer-btn").forEach((b) => {
@@ -707,6 +757,7 @@ window.ConceptExplorer = (() => {
       b.classList.toggle("active", act);
       b.setAttribute("aria-selected", String(act));
     });
+    syncLiquidPill(true);
 
     const meta = LAYER_META[internal.activeLayer] || LAYER_META.core;
     const titleEl = document.getElementById("ceMapTitle");

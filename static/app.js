@@ -426,6 +426,40 @@
       btn.setAttribute("aria-selected", String(act));
     });
     if ($("moduleDockLabel")) $("moduleDockLabel").textContent = isGeneral ? "学概念" : "做实训";
+    syncDockLiquidPill($("quickCourseSwitch"), true);
+  }
+
+  function syncDockLiquidPill(panelEl, animate) {
+    if (!panelEl) return;
+    const slider = panelEl.querySelector(".dock-liquid-pill");
+    const activeBtn = panelEl.querySelector(".quick-course-btn.active");
+    if (!slider || !activeBtn) return;
+    const left = activeBtn.offsetLeft;
+    const top = activeBtn.offsetTop;
+    const w = activeBtn.offsetWidth;
+    const h = activeBtn.offsetHeight;
+    if (!w || !h) return;
+
+    const reduceMotion = document.body.classList.contains("pref-reduced-motion");
+    const shouldAnimate = Boolean(animate && slider.dataset.ready === "1" && !reduceMotion);
+    if (!shouldAnimate) slider.classList.add("no-anim");
+    else slider.classList.remove("no-anim");
+
+    slider.style.width = `${w}px`;
+    slider.style.height = `${h}px`;
+    slider.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    slider.style.opacity = "1";
+
+    if (shouldAnimate) {
+      slider.classList.remove("is-squish");
+      void slider.offsetWidth;
+      slider.classList.add("is-squish");
+      clearTimeout(slider._sqTimer);
+      slider._sqTimer = setTimeout(() => slider.classList.remove("is-squish"), 600);
+    } else {
+      requestAnimationFrame(() => slider.classList.remove("no-anim"));
+    }
+    slider.dataset.ready = "1";
   }
 
   function renderJumpContextBanner() {
@@ -472,13 +506,51 @@
     const isGeneral = state.selectedCourseId === "course_general";
     const bar = $("practiceModeSwitchBar");
     if (bar) {
+      const wasHidden = bar.classList.contains("hidden");
       bar.classList.toggle("hidden", isGeneral);
       bar.querySelectorAll("[data-practice-mode]").forEach((btn) => {
         const act = btn.dataset.practiceMode === state.labMode;
         btn.classList.toggle("active", act);
         btn.setAttribute("aria-selected", String(act));
       });
+      if (!isGeneral) {
+        requestAnimationFrame(() => syncPracticeModePill(!wasHidden));
+      }
     }
+  }
+
+  function syncPracticeModePill(animate) {
+    const bar = $("practiceModeSwitchBar");
+    const slider = $("practiceModeSlider");
+    if (!bar || !slider) return;
+    const activeBtn = bar.querySelector(".gv31-mode-btn.active");
+    if (!activeBtn) return;
+    const left = activeBtn.offsetLeft;
+    const top = activeBtn.offsetTop;
+    const w = activeBtn.offsetWidth;
+    const h = activeBtn.offsetHeight;
+    if (!w || !h) return;
+
+    const reduceMotion = document.body.classList.contains("pref-reduced-motion");
+    const shouldAnimate = Boolean(animate && slider.dataset.ready === "1" && !reduceMotion);
+    if (!shouldAnimate) slider.classList.add("no-anim");
+    else slider.classList.remove("no-anim");
+
+    slider.style.width = `${w}px`;
+    slider.style.height = `${h}px`;
+    slider.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    slider.style.opacity = "1";
+
+    if (shouldAnimate) {
+      slider.classList.remove("is-squish");
+      void slider.offsetWidth;
+      slider.classList.add("is-squish");
+      clearTimeout(slider._sqTimer);
+      slider._sqTimer = setTimeout(() => slider.classList.remove("is-squish"), 600);
+    } else {
+      requestAnimationFrame(() => slider.classList.remove("no-anim"));
+    }
+    slider.dataset.ready = "1";
   }
 
   function renderLabByCourse(preferredTaskId = null) {
@@ -3289,25 +3361,35 @@ C. 学业达标，综测与处分列为待核实，不能确认完整资格</tex
     // Reusable Apple Dynamic-Island Morphing Capsule controller
     function bindMorphDock(dockEl, pillEl) {
       let justPicked = false;
+      let collapseTimer = null;
+      const panelEl = dockEl?.querySelector(".module-dock-panel");
       const setExpanded = (expanded) => {
         if (!dockEl) return;
         dockEl.classList.toggle("is-expanded", expanded);
         pillEl?.setAttribute("aria-expanded", String(expanded));
+        if (expanded && panelEl) {
+          requestAnimationFrame(() => syncDockLiquidPill(panelEl, false));
+          setTimeout(() => syncDockLiquidPill(panelEl, false), 140);
+        }
       };
       dockEl?.addEventListener("mouseenter", () => {
+        clearTimeout(collapseTimer);
         if (!justPicked) setExpanded(true);
       });
       dockEl?.addEventListener("mouseleave", () => {
+        clearTimeout(collapseTimer);
         justPicked = false;
         setExpanded(false);
       });
       pillEl?.addEventListener("click", (e) => {
         e.stopPropagation();
+        clearTimeout(collapseTimer);
         justPicked = false;
         setExpanded(!dockEl.classList.contains("is-expanded"));
       });
       document.addEventListener("click", (e) => {
         if (dockEl && !dockEl.contains(e.target)) {
+          clearTimeout(collapseTimer);
           justPicked = false;
           setExpanded(false);
         }
@@ -3315,7 +3397,9 @@ C. 学业达标，综测与处分列为待核实，不能确认完整资格</tex
       return {
         collapseAfterPick() {
           justPicked = true;
-          setExpanded(false);
+          clearTimeout(collapseTimer);
+          const delay = document.body.classList.contains("pref-reduced-motion") ? 0 : 280;
+          collapseTimer = setTimeout(() => setExpanded(false), delay);
         },
       };
     }
@@ -3726,6 +3810,7 @@ C. 学业达标，综测与处分列为待核实，不能确认完整资格</tex
         b.classList.toggle("active", act);
         b.setAttribute("aria-selected", String(act));
       });
+      syncDockLiquidPill($("profileSubTabs"), true);
       ["overview", "growth"].forEach((t) =>
         $(`profile-tab-${t}`).classList.toggle("active", t === state.profileTab)
       );
