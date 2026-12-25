@@ -62,7 +62,7 @@
     taskOpenedAt: Date.now(),
     charts: {},
     drawerSession: null,
-    labMode: "free", // Always enter the clean real practice workbench directly
+    labMode: localStorage.getItem("ai_lab_v31_mode") === "free" ? "free" : "guided", // V3.1 default: guided
     jumpContext: null, // { taskId, returnLayer, returnConcept, goal, targetCaseId }
     personalTaskStatus: {}, // taskId -> "in_progress" | "passed"
     lastTeacherReport: null,
@@ -468,12 +468,26 @@
     });
   }
 
+  function syncPracticeModeBar() {
+    const isGeneral = state.selectedCourseId === "course_general";
+    const bar = $("practiceModeSwitchBar");
+    if (bar) {
+      bar.classList.toggle("hidden", isGeneral);
+      bar.querySelectorAll("[data-practice-mode]").forEach((btn) => {
+        const act = btn.dataset.practiceMode === state.labMode;
+        btn.classList.toggle("active", act);
+        btn.setAttribute("aria-selected", String(act));
+      });
+    }
+  }
+
   function renderLabByCourse(preferredTaskId = null) {
     const isGeneral = state.selectedCourseId === "course_general";
     syncQuickCourseBtns();
     $("generalConceptView").classList.toggle("hidden", !isGeneral);
 
     if (isGeneral) {
+      $("practiceModeSwitchBar")?.classList.add("hidden");
       $("practiceTrackPicker").classList.add("hidden");
       $("practiceSubbar")?.classList.add("hidden");
       $("labWorkspaceGrid").classList.add("hidden");
@@ -487,8 +501,9 @@
       return;
     }
 
-    // If jumping to a specific task (e.g. from concept/heatmap/teacher), ensure track includes it
+    // Deep-link / concept / heatmap / profile jumps ALWAYS prioritize target task in free practice
     if (preferredTaskId) {
+      state.labMode = "free";
       const target = state.tasks.find((t) => t.id === preferredTaskId);
       const curTrack = getActiveTrack();
       if (target && (!curTrack || !curTrack.filterTask(target))) {
@@ -498,6 +513,41 @@
       state.showTrackPicker = false;
     }
 
+    syncPracticeModeBar();
+
+    // V3.1 Six-Task Real Guided Practice (default general entry to 做实训)
+    if (state.labMode === "guided" && !preferredTaskId && window.GuidedV31) {
+      $("practiceTrackPicker").classList.add("hidden");
+      $("practiceSubbar")?.classList.add("hidden");
+      $("labWorkspaceGrid").classList.add("hidden");
+      $("taskCatalogPopover")?.classList.add("hidden");
+      $("jumpContextBanner")?.classList.add("hidden");
+      $("guidedPracticeMount").classList.remove("hidden");
+      window.GuidedV31.mount($("guidedPracticeMount"), {
+        learnerId: state.learnerId,
+        onSwitchFree: (targetTid = null) => {
+          state.labMode = "free";
+          localStorage.setItem("ai_lab_v31_mode", "free");
+          if (targetTid) {
+            const target = state.tasks.find((t) => t.id === targetTid);
+            if (target) {
+              const curTrack = getActiveTrack();
+              if (!curTrack || !curTrack.filterTask(target)) {
+                state.practiceTrack = target.task_type === "agent" ? "agent" : "general";
+                localStorage.setItem("ai_lab_practice_track", state.practiceTrack);
+              }
+              state.showTrackPicker = false;
+            }
+          }
+          renderLabByCourse(targetTid);
+        },
+      });
+      return;
+    }
+
+    // Free practice mode (100% preserves original 3 tracks + 18 tasks + drafts)
+    $("guidedPracticeMount").classList.add("hidden");
+
     const track = getActiveTrack();
     const needPicker = !track || state.showTrackPicker;
 
@@ -506,7 +556,6 @@
 
     if (needPicker) {
       $("labWorkspaceGrid").classList.add("hidden");
-      $("guidedPracticeMount").classList.add("hidden");
       $("labModeBar")?.classList.add("hidden");
       $("taskCatalogPopover")?.classList.add("hidden");
       document.querySelectorAll("#trackGrid .track-card").forEach((card) => {
@@ -613,7 +662,13 @@
   }
 
   function applyLabMode() {
+    if (state.labMode === "guided" && !state.jumpContext) {
+      $("guidedPracticeMount")?.classList.remove("hidden");
+      $("labWorkspaceGrid")?.classList.add("hidden");
+      return;
+    }
     state.labMode = "free";
+    syncPracticeModeBar();
     $("labModeBar")?.classList.add("hidden");
     $("guidedPracticeMount")?.classList.add("hidden");
     $("labWorkspaceGrid")?.classList.remove("hidden");
@@ -817,7 +872,9 @@
       state.jumpContext = null;
     }
     renderJumpContextBanner();
-    applyLabMode("free");
+    if (state.labMode === "free") {
+      applyLabMode("free");
+    }
   }
 
   function setActiveCase(caseId) {
@@ -3275,8 +3332,23 @@ C. 学业达标，综测与处分列为待核实，不能确认完整资格</tex
         syncCourseSelection("course_general");
       } else {
         const firstPractice = state.courses.find((c) => c.id !== "course_general")?.id || "course_agent";
+        state.labMode = localStorage.getItem("ai_lab_v31_mode") === "free" ? "free" : "guided";
         syncCourseSelection(firstPractice);
       }
+    });
+
+    // V3.1 single 引导实训 | 自由实训 switch
+    $("practiceModeSwitchBar")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-practice-mode]");
+      if (!btn) return;
+      const nextMode = btn.dataset.practiceMode === "free" ? "free" : "guided";
+      if (state.labMode === "free" && nextMode === "guided") {
+        saveCurrentDraft();
+      }
+      state.labMode = nextMode;
+      localStorage.setItem("ai_lab_v31_mode", nextMode);
+      state.jumpContext = null;
+      renderLabByCourse();
     });
 
     // Expose cross-page AppNav for Concepts / Glossary -> Practice Lab jumps (NAV-02 / DIC-02)

@@ -1023,10 +1023,6 @@ window.ConceptExplorer = (() => {
     panel.innerHTML = `
       <div class="panel-header">
         <div>
-          <div class="chip-row" style="margin-bottom:6px;">
-            <span class="badge badge-blue">${esc(c.tag)}</span>
-            ${c.anchor ? `<span class="badge badge-soft">延伸自：${esc(c.anchor)}</span>` : ""}
-          </div>
           <h3 class="panel-title">${esc(c.title)}</h3>
         </div>
       </div>

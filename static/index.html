@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>面向人工智能通识教育的智能体实训与能力画像系统</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261225p15" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261225v32j" />
   <script src="/static/vendor/echarts.min.js"></script>
 </head>
 <body>
@@ -103,7 +103,13 @@
             <select id="globalCourseSelect" class="select-input select-other-course hidden" title="选择课程包"></select>
           </div>
 
-          <!-- Level-2 Practice Control Bar (visible only inside 做实训) -->
+          <!-- V3.1 Single Mode Switcher inside 做实训: 引导实训 | 自由实训 -->
+          <div class="gv31-mode-bar hidden" id="practiceModeSwitchBar" role="tablist" aria-label="实训模式切换">
+            <button type="button" class="gv31-mode-btn active" data-practice-mode="guided" role="tab" aria-selected="true">引导实训</button>
+            <button type="button" class="gv31-mode-btn" data-practice-mode="free" role="tab" aria-selected="false">自由实训</button>
+          </div>
+
+          <!-- Level-2 Practice Control Bar (visible only inside 自由实训) -->
           <div class="practice-subbar hidden" id="practiceSubbar">
             <div class="practice-subbar-left">
               <button id="trackSwitchBtn" class="btn btn-sm btn-soft" type="button" title="切换个性化实训方向">路径：日常通识提效 ▾</button>
@@ -627,6 +633,10 @@
             <div id="teacherPollArea"></div>
           </div>
         </section>
+
+        <footer class="icp-footer no-print" style="margin-top:28px;padding:14px 0 8px;border-top:1px solid #E6EDF5;text-align:center;font-size:12px;color:#8E9DB0;">
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" style="color:#6B7D93;text-decoration:none;">豫ICP备2026071163号</a>
+        </footer>
       </main>
     </div>
   </div>
@@ -779,11 +789,12 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="/static/guided_configs.js?v=20261225p12"></script>
-  <script src="/static/guided_configs_p2.js?v=20261225p12"></script>
-  <script src="/static/guided_engine.js?v=20261225p12"></script>
-  <script src="/static/concepts_extended.js?v=20261225p16"></script>
-  <script src="/static/concepts.js?v=20261225p13"></script>
-  <script src="/static/app.js?v=20261225p12"></script>
+  <script src="/static/guided_configs.js?v=20261225v31"></script>
+  <script src="/static/guided_configs_p2.js?v=20261225v31"></script>
+  <script src="/static/guided_engine.js?v=20261225v31"></script>
+  <script src="/static/guided_v31.js?v=20261225v32d"></script>
+  <script src="/static/concepts_extended.js?v=20261225v31"></script>
+  <script src="/static/concepts.js?v=20261225v32k"></script>
+  <script src="/static/app.js?v=20261225v31"></script>
 </body>
 </html>

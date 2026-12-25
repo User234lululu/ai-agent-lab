@@ -25,6 +25,7 @@ from backend.database import (
 )
 from backend.deepseek_client import run_case_deepseek
 from backend.evaluator import analyze_prompt_structure, evaluate_case
+from backend.guided_api import router as guided_router
 from backend.metrics import aggregate_teacher_batch, compute_profile_dashboard, compute_round_diff
 from backend.models import (
     ERROR_TYPES,
@@ -86,6 +87,8 @@ async def disable_dev_asset_cache(request, call_next):
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+app.include_router(guided_router)
 
 
 # ---------------------------------------------------------------------------
