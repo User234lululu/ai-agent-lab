@@ -9277,6 +9277,218 @@ body.modal-scroll-lock {
   font-size: 19.5px;
 }
 
+/* ============================================================================
+   V3.2m Large-Text Mode (body.pref-large-text) — Clear Visual Boost, 0 Layout Break
+   ============================================================================ */
+body.pref-large-text {
+  font-size: 18.5px;
+}
+
+/* 1. 学概念 (Concepts) */
+body.pref-large-text #generalConceptView .ce-layer-tab,
+body.pref-large-text #generalConceptView .subtab-btn {
+  font-size: 19.5px;
+}
+body.pref-large-text #generalConceptView h2,
+body.pref-large-text #generalConceptView .ce-section-title,
+body.pref-large-text #generalConceptView .concept-map-header h2,
+body.pref-large-text #generalConceptView .concept-map-header h3 {
+  font-size: 27px;
+}
+body.pref-large-text #generalConceptView h3,
+body.pref-large-text #generalConceptView .ce-card-title,
+body.pref-large-text #generalConceptView .ce-vw-name,
+body.pref-large-text #generalConceptView .ce-persona-title-wrap h4 {
+  font-size: 23px;
+}
+body.pref-large-text #generalConceptView h4 {
+  font-size: 21px;
+}
+body.pref-large-text #generalConceptView p,
+body.pref-large-text #generalConceptView li,
+body.pref-large-text #generalConceptView .ce-desc,
+body.pref-large-text #generalConceptView .ce-sub,
+body.pref-large-text #generalConceptView .ce-step-desc,
+body.pref-large-text #generalConceptView .ce-case-body,
+body.pref-large-text #generalConceptView .ce-case-summary,
+body.pref-large-text #generalConceptView .ce-term-preview,
+body.pref-large-text #generalConceptView .ce-vw-col p,
+body.pref-large-text #generalConceptView .ce-pick-why p,
+body.pref-large-text #generalConceptView .ce-vw-naming-text,
+body.pref-large-text #generalConceptView .ce-persona-scene,
+body.pref-large-text #generalConceptView .section-desc,
+body.pref-large-text #generalConceptView .card-sub {
+  font-size: 20px;
+  line-height: 1.76;
+}
+body.pref-large-text #generalConceptView .ce-term-en-main {
+  font-size: 24px;
+}
+body.pref-large-text #generalConceptView .ce-term-cn-sub,
+body.pref-large-text #generalConceptView .ce-vw-col strong,
+body.pref-large-text #generalConceptView .ce-scen-name-col strong {
+  font-size: 20px;
+}
+body.pref-large-text #generalConceptView .ce-vw-model-name {
+  font-size: 22px;
+}
+body.pref-large-text #generalConceptView .ce-pick-chip,
+body.pref-large-text #generalConceptView .ce-ext-link,
+body.pref-large-text #generalConceptView .ce-case-node,
+body.pref-large-text #generalConceptView .ce-station-pill,
+body.pref-large-text #generalConceptView .btn,
+body.pref-large-text #generalConceptView .ce-filter-btn,
+body.pref-large-text #generalConceptView .ce-cat-tab {
+  font-size: 18px;
+}
+body.pref-large-text .ce-modal-card p,
+body.pref-large-text .ce-modal-card li {
+  font-size: 20.5px;
+  line-height: 1.82;
+}
+body.pref-large-text .ce-modal-card h2,
+body.pref-large-text .ce-modal-card .ce-modal-en {
+  font-size: 31px;
+}
+body.pref-large-text .ce-modal-card .ce-modal-cn {
+  font-size: 22px;
+}
+
+/* 2. 引导实训 (Guided Practice) */
+body.pref-large-text .gv31-mode-btn {
+  font-size: 18px;
+}
+body.pref-large-text .gv31-pos,
+body.pref-large-text .gv31-done-count,
+body.pref-large-text .gv31-purpose-line {
+  font-size: 17.5px;
+}
+body.pref-large-text .gv31-level-pill {
+  font-size: 15.5px;
+}
+body.pref-large-text .gv31-nav-btn {
+  font-size: 17.5px;
+}
+body.pref-large-text .gv31-title {
+  font-size: 34px;
+}
+body.pref-large-text .gv31-action-line {
+  font-size: 19.5px;
+}
+body.pref-large-text .gv31-goal-tag,
+body.pref-large-text .gv31-goal-text {
+  font-size: 19px;
+}
+body.pref-large-text .gv31-goal-box {
+  flex-wrap: wrap;
+}
+body.pref-large-text .gv31-panel-head h3 {
+  font-size: 23px;
+}
+body.pref-large-text .gv31-panel-sub {
+  font-size: 18px;
+}
+body.pref-large-text .gv31-ctrl-label {
+  font-size: 20px;
+}
+body.pref-large-text .gv31-ev-block .gv31-ctrl-label {
+  font-size: 19px;
+}
+body.pref-large-text .gv31-rec-no {
+  font-size: 17px;
+}
+body.pref-large-text .gv31-rec-item p,
+body.pref-large-text .gv31-table,
+body.pref-large-text .gv31-prompt-pre,
+body.pref-large-text .gv31-raw-pre,
+body.pref-large-text .gv31-copy-area,
+body.pref-large-text .gv31-ans-p,
+body.pref-large-text .gv31-ev-text,
+body.pref-large-text .gv31-tool-summary,
+body.pref-large-text .gv31-mcard-row,
+body.pref-large-text .gv31-audit-info strong,
+body.pref-large-text .gv31-judge-btn {
+  font-size: 19px;
+}
+body.pref-large-text .gv31-table th {
+  font-size: 17.5px;
+}
+body.pref-large-text .gv31-rule-btn,
+body.pref-large-text .gv31-btn,
+body.pref-large-text .gv31-state-sub,
+body.pref-large-text .gv31-feedback,
+body.pref-large-text .gv31-adopted-note,
+body.pref-large-text .gv31-reusable-line,
+body.pref-large-text .gv31-inline-note,
+body.pref-large-text .gv31-sum-preview {
+  font-size: 18.5px;
+}
+body.pref-large-text .gv31-state-title {
+  font-size: 20px;
+}
+body.pref-large-text .gv31-tool-meta,
+body.pref-large-text .gv31-tool-kv-row,
+body.pref-large-text .gv31-slot-status {
+  font-size: 17px;
+}
+
+/* 3. 自由实训、能力画像与过程复盘 */
+body.pref-large-text .practice-subbar .btn,
+body.pref-large-text #labWorkspace .btn {
+  font-size: 18px;
+}
+body.pref-large-text #labWorkspace .card-head h2,
+body.pref-large-text #labWorkspace .card-head h3,
+body.pref-large-text #labWorkspace .task-title,
+body.pref-large-text #practiceTrackPicker h3,
+body.pref-large-text #practiceTrackPicker .track-card-title {
+  font-size: 23px;
+}
+body.pref-large-text #practiceTrackPicker h2,
+body.pref-large-text #practiceTrackPicker .track-picker-title {
+  font-size: 29px;
+}
+body.pref-large-text #labWorkspace .task-desc,
+body.pref-large-text #labWorkspace .task-req-list,
+body.pref-large-text #labWorkspace .case-preview-input,
+body.pref-large-text #labWorkspace .composer-textarea,
+body.pref-large-text #labWorkspace .res-md-p,
+body.pref-large-text #labWorkspace .res-md-list,
+body.pref-large-text #labWorkspace .check-item,
+body.pref-large-text #labWorkspace .eval-summary,
+body.pref-large-text #practiceTrackPicker p,
+body.pref-large-text #practiceTrackPicker li {
+  font-size: 19.5px;
+  line-height: 1.78;
+}
+body.pref-large-text #view-profile p,
+body.pref-large-text #view-profile li,
+body.pref-large-text #view-history p,
+body.pref-large-text #view-history td {
+  font-size: 18.5px;
+  line-height: 1.72;
+}
+body.pref-large-text #view-profile h2,
+body.pref-large-text #view-profile h3,
+body.pref-large-text #view-history h2,
+body.pref-large-text #view-history h3 {
+  font-size: 22px;
+}
+
+@media (max-width: 768px) {
+  body.pref-large-text .gv31-title {
+    font-size: 27px;
+  }
+  body.pref-large-text .gv31-action-line,
+  body.pref-large-text .gv31-goal-tag,
+  body.pref-large-text .gv31-goal-text {
+    font-size: 17px;
+  }
+  body.pref-large-text .gv31-rule-btn {
+    font-size: 15.5px;
+  }
+}
+
 @media (max-width: 768px) {
   .gv31-title {
     font-size: 24px;

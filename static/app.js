@@ -3166,7 +3166,7 @@ C. 学业达标，综测与处分列为待核实，不能确认完整资格</tex
       $("cfgBaseUrl").value = cfg.deepseek_base_url || "https://api.deepseek.com";
       syncModelSelectorUI(cfg.deepseek_model || "deepseek-flash");
       $("cfgApiKey").value = "";
-      $("cfgKeyStatus").textContent = cfg.has_api_key ? "服务端已配置（密钥不回显）" : "未配置（离线模拟可用）";
+      $("cfgKeyStatus").textContent = cfg.has_api_key ? "当前有可用 API" : "当前暂无可用 API";
       $("cfgKeyStatus").className = cfg.has_api_key ? "badge badge-pass" : "badge badge-soft";
 
       // SET-01 P0: Lock server config inputs on unauthenticated remote/public HTTP hosts
@@ -3207,7 +3207,7 @@ C. 学业达标，综测与处分列为待核实，不能确认完整资格</tex
       if (state.meta) state.meta.settings = updated;
       renderModeIndicators(updated);
       $("cfgApiKey").value = "";
-      $("cfgKeyStatus").textContent = updated.has_api_key ? "服务端已配置（密钥不回显）" : "未配置（离线模拟可用）";
+      $("cfgKeyStatus").textContent = updated.has_api_key ? "当前有可用 API" : "当前暂无可用 API";
       $("cfgKeyStatus").className = updated.has_api_key ? "badge badge-pass" : "badge badge-soft";
       showToast(clearKey ? "已清除本地保存的 API Key" : "模型配置已保存");
     } catch (err) {
