@@ -229,7 +229,7 @@ window.ConceptExplorer = (() => {
   ];
 
   const internal = {
-    activeLayer: "core", // "core" | "ext"
+    activeLayer: "core", // "core" | "ext" | "glossary" | "api_guide" | "ecosystem"
     activeId: "prompt",
     visited: new Set(["prompt"]),
     // Playground states
@@ -254,31 +254,63 @@ window.ConceptExplorer = (() => {
       .replace(/"/g, "&quot;");
   }
 
+  const LAYER_META = {
+    core: {
+      title: "AI 与智能体概念全景关系图",
+      sub: "先掌握核心骨架的 8 个基础概念，再切换到「工程延伸」看 MCP、Skill、工作流如何从骨架生长出来",
+    },
+    ext: {
+      title: "AI 与智能体概念全景关系图",
+      sub: "工程延伸 5 大架构：从核心骨架出发，看懂 MCP、Skill、长期记忆、工作流与多智能体协同",
+    },
+    glossary: {
+      title: "AI 词典",
+      sub: "以英文标准术语为主体，点击任意卡片展开悬浮详解——覆盖上下文、沙盒、Function Calling、Transformer、多模态与安全治理等核心概念",
+    },
+    api_guide: {
+      title: "API 密钥获取与配置指南",
+      sub: "通过顶部 4 步交互流程图逐一吃透：平台拿 Key → 填好配置三件套 → 放入目标软件 → 安全防超支红线",
+    },
+    ecosystem: {
+      title: "国内外主流大模型与 Agent 生态图谱",
+      sub: "分阵营梳理国产主流厂商（含官方 Agent 平台与 WorkBuddy、Qoder 等知名软件）及海外 OpenAI、Anthropic、Google 三大生态",
+    },
+  };
+
   function renderAll(containerId) {
     const root = document.getElementById(containerId);
     if (!root) return;
+
+    const glossaryCount = window.ConceptExtended?.GLOSSARY_COUNT || 36;
 
     root.innerHTML = `
       <div class="panel concept-map-panel">
         <div class="panel-header concept-map-header">
           <div>
-            <h2 class="panel-title">AI 与智能体概念全景关系图</h2>
+            <h2 class="panel-title" id="ceMapTitle">AI 与智能体概念全景关系图</h2>
             <p class="panel-sub" id="ceMapSub">先掌握核心骨架的 8 个基础概念，再切换到「工程延伸」看 MCP、Skill、工作流如何从骨架生长出来</p>
           </div>
           <div class="ce-layer-tabs" id="ceLayerTabs">
-            <button type="button" class="ce-layer-btn active" data-layer="core">核心骨架（8 个基础）</button>
-            <button type="button" class="ce-layer-btn" data-layer="ext">工程延伸（MCP / Skill / 工作流等）</button>
+            <button type="button" class="ce-layer-btn active" data-layer="core">核心骨架</button>
+            <button type="button" class="ce-layer-btn" data-layer="ext">工程延伸</button>
+            <button type="button" class="ce-layer-btn" data-layer="glossary">AI 词典</button>
+            <button type="button" class="ce-layer-btn" data-layer="api_guide">API 配置指南</button>
+            <button type="button" class="ce-layer-btn" data-layer="ecosystem">国内外生态</button>
           </div>
         </div>
-        <div id="ceMobilePills" class="ce-mobile-pills"></div>
-        <div class="mobile-scroll-hint">← 左右滑动查看全景图，或点上方标签切换概念 →</div>
-        <div id="ceSvgWrap" class="ce-svg-wrap"></div>
+        <div id="ceGraphBody">
+          <div id="ceMobilePills" class="ce-mobile-pills"></div>
+          <div class="mobile-scroll-hint">← 左右滑动查看全景图，或点上方标签切换概念 →</div>
+          <div id="ceSvgWrap" class="ce-svg-wrap"></div>
+        </div>
       </div>
 
-      <div class="concept-bottom-grid">
+      <div class="concept-bottom-grid" id="ceBottomGrid">
         <div class="panel ce-detail-panel" id="ceDetailPanel"></div>
         <div class="panel ce-playground-panel" id="cePlaygroundPanel"></div>
       </div>
+
+      <div id="ceExtendedStage" class="ce-extended-stage hidden"></div>
     `;
 
     document.getElementById("ceLayerTabs").onclick = (e) => {
@@ -292,12 +324,14 @@ window.ConceptExplorer = (() => {
 
   function switchLayer(layer, preferredConceptId = null) {
     internal.activeLayer = layer;
-    if (preferredConceptId && CONCEPT_MAP[preferredConceptId]) {
-      internal.activeId = preferredConceptId;
-    } else if (CONCEPT_MAP[internal.activeId]?.layer !== layer) {
-      internal.activeId = layer === "core" ? "prompt" : "mcp";
+    if (layer === "core" || layer === "ext") {
+      if (preferredConceptId && CONCEPT_MAP[preferredConceptId]) {
+        internal.activeId = preferredConceptId;
+      } else if (CONCEPT_MAP[internal.activeId]?.layer !== layer) {
+        internal.activeId = layer === "core" ? "prompt" : "mcp";
+      }
+      internal.visited.add(internal.activeId);
     }
-    internal.visited.add(internal.activeId);
     updateVisuals();
   }
 
@@ -311,10 +345,38 @@ window.ConceptExplorer = (() => {
   }
 
   function updateVisuals() {
-    // Sync layer tabs & mobile quick-select concept pills
+    // Sync layer tabs
     document.querySelectorAll("#ceLayerTabs .ce-layer-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.layer === internal.activeLayer);
     });
+
+    const meta = LAYER_META[internal.activeLayer] || LAYER_META.core;
+    const titleEl = document.getElementById("ceMapTitle");
+    const subEl = document.getElementById("ceMapSub");
+    if (titleEl) titleEl.textContent = meta.title;
+    if (subEl) subEl.textContent = meta.sub;
+
+    const isGraph = internal.activeLayer === "core" || internal.activeLayer === "ext";
+    const graphBody = document.getElementById("ceGraphBody");
+    const bottomGrid = document.getElementById("ceBottomGrid");
+    const extStage = document.getElementById("ceExtendedStage");
+
+    if (graphBody) graphBody.classList.toggle("hidden", !isGraph);
+    if (bottomGrid) bottomGrid.classList.toggle("hidden", !isGraph);
+    if (extStage) extStage.classList.toggle("hidden", isGraph);
+
+    if (!isGraph) {
+      if (extStage && window.ConceptExtended) {
+        if (internal.activeLayer === "glossary") {
+          window.ConceptExtended.renderGlossary(extStage);
+        } else if (internal.activeLayer === "api_guide") {
+          window.ConceptExtended.renderApiGuide(extStage);
+        } else if (internal.activeLayer === "ecosystem") {
+          window.ConceptExtended.renderEcosystem(extStage);
+        }
+      }
+      return;
+    }
 
     const mobPills = document.getElementById("ceMobilePills");
     if (mobPills) {
@@ -389,6 +451,7 @@ window.ConceptExplorer = (() => {
       return `
         <g>
           <path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="${isHi ? 2.4 : 1.7}"
+            class="${isHi ? "ce-edge-active" : ""}"
             marker-end="${markerEnd}" ${markerStart ? `marker-start="${markerStart}"` : ""} />
           <text x="${geom.lx}" y="${geom.ly}" text-anchor="middle"
             fill="${isHi ? "#1D56E0" : "#6C7E9E"}" font-size="11.5" font-weight="${isHi ? "700" : "500"}">${esc(e.label)}</text>
@@ -489,6 +552,7 @@ window.ConceptExplorer = (() => {
       return `
         <g>
           <path d="${d}" fill="none" stroke="${isHi ? "#1D56E0" : "#C5D5EC"}" stroke-width="${isHi ? 2.4 : 1.7}"
+            class="${isHi ? "ce-edge-active" : ""}"
             marker-end="${isHi ? "url(#ceArrowActive)" : "url(#ceArrow)"}" />
           <text x="${lx}" y="${ly}" text-anchor="middle"
             fill="${isHi ? "#1D56E0" : "#6C7E9E"}" font-size="11" font-weight="${isHi ? "700" : "500"}">${esc(e.label)}</text>
@@ -1022,7 +1086,7 @@ Body: {
                   </div>
                 </div>
                 <div class="ce-out-box good" style="margin-top:10px;">
-                  <strong>✓ 统一协议解耦：</strong>工具按 MCP 封装一次，所有客户端自动发现其工具清单与参数 Schema，真正做到即插即用。
+                  <strong>✓ 统一协议解耦：</strong>工具按 MCP 封装一次，所有客户端自动发现其工具清单与工具参数说明，真正做到即插即用。
                 </div>`
               : `<div class="ce-out-box bad">
                   <strong>✕ 重复造轮子：</strong>3 个 AI 应用 × 5 个内部系统 = 要维护 15 套私有接口适配代码；一旦某个接口改字段，所有应用全部跟着报错重写。
