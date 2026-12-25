@@ -108,6 +108,9 @@ class RunEvalRequest(BaseModel):
     duration_sec: int = Field(default=0, ge=0, le=86400)
     mode: Optional[Literal["auto", "deepseek", "offline"]] = None
     include_security: bool = True
+    owner_id: Optional[str] = Field(default=None, max_length=80)
+    request_id: Optional[str] = Field(default=None, max_length=80)
+    title_mode: Optional[Literal["strict", "flexible"]] = None
 
 
 class CompleteSessionRequest(BaseModel):
@@ -146,8 +149,24 @@ class CustomTaskRequest(BaseModel):
 class CourseImportRequest(BaseModel):
     course: Dict[str, Any]
     tasks: List[Dict[str, Any]]
+    conflict_strategy: Literal["overwrite", "skip", "save_as_new"] = "overwrite"
 
 
 class TeacherBatchImportRequest(BaseModel):
     batch_name: str = Field(default="通识课班级匿名批次", max_length=80)
     students: List[Dict[str, Any]] = Field(min_length=1)
+
+
+class CreatePollRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=240)
+    options: List[Dict[str, str]] = Field(min_length=2, max_length=6)
+    correct_option_id: Optional[str] = ""
+
+
+class PollStateRequest(BaseModel):
+    action: Literal["open", "paused", "revealed", "next_round"]
+
+
+class VotePollRequest(BaseModel):
+    voter_id: str = Field(min_length=1, max_length=80)
+    option_id: str = Field(min_length=1, max_length=40)

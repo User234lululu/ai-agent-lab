@@ -34,10 +34,14 @@ window.ConceptExtended = (() => {
       cat: "io",
       en: "Context Window",
       term: "上下文与上下文窗口",
+      aliases: ["上下文", "上下文长度", "context", "window", "token上限"],
+      conceptId: "token",
+      taskId: "gen_09",
+      relatedIds: ["token_concept", "rag_concept", "memory_concept"],
       oneLine: "大模型在单次请求中能够同时“看见并参考”的最大文本容量上限。",
-      detail: "大语言模型本身是无状态接口：每次发送新消息时，程序都会把系统指令、历史聊天记录、上传的文件片段以及工具返回结果全部拼在一起重新送入模型。上下文窗口就是这个输入+输出容器的 Token 上限（主流模型已从早期 4K 扩展至 128K 乃至 1M 百万级）。但窗口越大并不意味着可以无限堆料——无关历史过多会稀释模型的注意力权重，导致漏看关键约束并成倍推高费用。",
-      analogy: "就像一张书桌的桌面：每聊一轮就多铺一张便签。便签铺满后，最早的便签要么被挤下桌，要么埋在杂物堆里找不到。",
-      tip: "切换到不相关的新任务时，果断新开对话窗口；长任务中途定期整理摘要，既防回答跑偏，又能显著节省 Token 账单。",
+      detail: "大语言模型本身是无状态接口：每次发送新消息时，应用程序会选择、拼接或压缩系统指令、历史对话、文件片段和工具结果送入模型。上下文窗口就是单次输入与输出合集的容量上限（具体长度随平台与模型版本而异）。但窗口大并不意味着可以无限堆料——无关历史过多会稀释注意力权重，容易漏看关键约束并增加费用。",
+      analogy: "就像一张书桌的桌面：每聊一轮就多铺一张便签。便签铺满后，应用程序必须决定保留哪些、摘要压缩哪些，或丢弃最早的便签。",
+      tip: "切换到不相关的新任务时，果断新开对话窗口；长任务中途定期整理摘要，既防回答跑偏，又能控制 Token 消耗。",
     },
     {
       cat: "io",
@@ -51,11 +55,15 @@ window.ConceptExtended = (() => {
     {
       cat: "io",
       en: "Function Calling",
-      term: "函数调用",
+      term: "函数调用（工具调用机制）",
+      aliases: ["工具调用", "函数调用", "functioncalling", "tool calling", "tools"],
+      conceptId: "tools",
+      taskId: "agt_01",
+      relatedIds: ["tools_concept", "mcp_concept", "agent_concept"],
       oneLine: "模型按约定传参格式发出结构化调用指令，交由外部程序精准执行后再读取真值。",
       detail: "大语言模型擅长语义理解与逻辑拆解，但不擅长精确数学计算，也看不到实时私有数据库。启用 Function Calling 后，系统会把工具名称、用途及参数说明一并告知模型；模型判断需要查证时，会先输出标准 JSON 调用指令（而非凭空瞎答），宿主机程序执行对应函数并将结果作为观察值回传，模型再结合真值组织最终自然语言回复。",
       analogy: "大模型是“总调度员”，函数调用就是填一张标准“派工单”，把算绩点、查课表交给精准计算器去办，拿回回执再汇报。",
-      tip: "Function Calling 是单次工具调用的底层机制；而 MCP 协议则是让不同客户端与外部工具实现“即插即用”的统一连接标准。",
+      tip: "Function Calling 是单次工具调用的底层机制；Tools 强调智能体可用的外部工具集合，而 MCP 则是跨客户端统一连接工具的开放标准。",
     },
     {
       cat: "io",
@@ -70,19 +78,24 @@ window.ConceptExtended = (() => {
       cat: "io",
       en: "Streaming",
       term: "流式输出",
-      oneLine: "模型每推理出一个词就通过长连接实时推送到屏幕上逐字显示，不必苦等全文写完。",
-      detail: "大语言模型本质上是自回归地逐个 Token 生成的。若使用传统一次性响应，生成一篇千字长文可能需要干等 20 秒界面才突然刷出全部内容；启用基于 SSE（Server-Sent Events）的流式传输后，通常不到 1 秒即可看到首字跳出（TTFT 极低），交互体验流畅自然得多。",
-      analogy: "就像现场看速记员同步打字直播，而不是等演讲结束半小时后才拿到装订好的打印稿。",
-      tip: "流式输出只优化阅读等待体验，不会改变模型本身的思考质量或总计费 Token 数。",
+      aliases: ["sse", "流式传输", "分段输出"],
+      oneLine: "模型在生成过程中通过长连接分段实时推送已生成的文本，不必等到全文结束才显示。",
+      detail: "大语言模型逐 Token 自回归生成文本。若使用传统一次性响应，生成长文时页面会长时间空白；启用基于 SSE（Server-Sent Events）的流式传输后，服务端会按数据块（chunk）持续推送最新生成的内容，显著降低首字等待时间（TTFT），提升交互流畅感。",
+      analogy: "就像边写边发实时进度，不必等整篇长文彻底写完才一起传过来。",
+      tip: "流式输出只改善等待体验，不改变模型本身的推理质量；网络分包决定它通常是逐词或分段刷出，而非严格机械逐字。",
     },
     {
       cat: "io",
       en: "Temperature & Top-P",
       term: "温度与核采样参数",
+      aliases: ["top p", "top-p", "topp", "temperature", "温度", "核采样"],
+      conceptId: "llm",
+      taskId: "gen_08",
+      relatedIds: ["llm_concept", "hallucination"],
       oneLine: "调节模型选词保守程度与创意发散度的核心采样参数。",
       detail: "模型在生成每个词之前，会给词表里所有候选词分配概率。Temperature（温度）越接近 0，概率分布越尖锐，模型几乎每次都选最稳妥的最高概率词，结果高度一致；温度升高后分布变平缓，次高概率词也有机会登场，表达更富变化。Top-P（核采样）则只保留累计概率达到前 P% 的高概率词池，防止挑出离谱偏题词。",
       analogy: "低温像闭卷考场里一丝不苟照标准答案作答；高温像创意策划会上鼓励大家天马行空多提新点子。",
-      tip: "做信息抽取、JSON 格式化、工具调用务必设低温度（0.1–0.3）；做文案起标题、故事续写可调至 0.7–0.9。",
+      tip: "做信息抽取、JSON 格式化、工具调用建议设低温度（0.1–0.3）；但低温只保证措辞稳定，不能单独保证事实正确。",
     },
     {
       cat: "io",
@@ -97,10 +110,12 @@ window.ConceptExtended = (() => {
       cat: "io",
       en: "Structured Output",
       term: "结构化输出",
-      oneLine: "强制模型严格按固定字段名与数据类型（如纯 JSON、标准表格）返回结果。",
-      detail: "给人阅读的自由段落可以带上寒暄和解释，但当 AI 结果需要交由程序自动入库、绘制图表或触发下一环自动化流程时，哪怕多出一句“好的，以下是结果：”都会导致代码解析报错。现代主流 API 普遍提供 JSON Mode 与严格字段约束，确保输出 100% 可被下游软件直接消费。",
-      analogy: "把一段随口聊天式的口述汇报，直接整理成一张列名规范、可一键导入 Excel 的标准登记表。",
-      tip: "在提示词中明确列出所有必填字段名，并强调“只输出合法 JSON，禁止添加前后寒暄或解释文字”。",
+      aliases: ["json", "结构化", "json mode"],
+      taskId: "gen_05",
+      oneLine: "约束模型按固定字段名与数据类型（如纯 JSON、标准表格）返回结果，便于程序解析。",
+      detail: "结构化输出需区分三层核验：① 语法合法（能被 JSON/表格解析器正常读取，不夹杂寒暄）；② 字段符合约定（键名、类型、空值标记与约定一致）；③ 事实可靠（字段里填的值必须有原文依据而非编造）。仅靠 JSON Mode 只能辅助第一、二层，无法自动保证事实无误。",
+      analogy: "把随口口述整理成列名规范的登记表——格式整齐只是第一步，填进去的日期和电话还必须真实准确。",
+      tip: "在提示词中明确列出必填字段名与缺失值约定（如「未提及」），并强调不要在 JSON 前后附加解释文字。",
     },
 
     // --- 模型原理与训练 (10) ---
@@ -259,7 +274,7 @@ window.ConceptExtended = (() => {
       oneLine: "面对复杂宏大目标时，先拆出有序的子任务清单与依赖关系，再分阶段推进并动态修正。",
       detail: "如果直接把庞大需求一口气丢给模型生成，极易出现前后逻辑打架或遗漏关键边界条件。具备 Planning 能力的智能体会先产出一份可检查的执行计划（如数据结构 → 核心接口 → 前端交互 → 测试验收），每完成一步对照验收标准核查进度，遇到阻碍实时调整方案。",
       analogy: "写毕业论文前先列清晰的三级大纲与时间表，再逐章查资料写作，成稿质量远高于从第一句闷头写到底。",
-      tip: "日常用 AI 写代码或做复杂方案时，养成「先让它给简短计划、确认后再动手」的习惯，能避开 80% 返工。",
+      tip: "日常用 AI 写代码或做复杂方案时，养成「先让它给简短计划、确认后再动手」的习惯，能显著减少方向偏差与返工。",
     },
     {
       cat: "agent",
@@ -367,85 +382,124 @@ window.ConceptExtended = (() => {
   ];
 
   // =========================================================================
-  // 2. API 配置指南数据（4 步可视化交互 · 场景 B 以 DeepSeek Harness 为例）
+  // 2. API 配置指南数据（FIX-02：统一 providerId 跨步骤联动 + 模拟优先 + 无金额保证）
   // =========================================================================
-  const API_TRIO = [
-    {
-      id: "base_url",
-      label: "Base URL",
-      cn: "接口地址",
-      sample: "https://api.deepseek.com",
-      meaning: "告诉客户端「把请求寄往哪一家云端服务器」。",
-      analogy: "就像寄快递必须填对收件地址——填错地址，软件就找不到对应的模型厂商。",
-      detail: "国内外主流开放平台基本都兼容 OpenAI 接口标准，切换模型厂商时通常只需更换 Base URL、Key 和模型代号即可。",
-    },
-    {
-      id: "api_key",
-      label: "API Key",
-      cn: "身份密钥",
-      sample: "sk-9a8b7c6d5e4f3a2b1c...",
-      meaning: "证明「你是谁、费用从哪个开发者账户扣除」。",
-      analogy: "相当于银行卡密码加扣款凭证——谁拿到你的 Key，谁就能消耗你的账户余额。",
-      detail: "创建成功弹窗只展示一次完整明文，务必当场复制并保存到本地安全位置；绝不能发群或上传到公开代码仓库。",
-    },
-    {
-      id: "model_name",
-      label: "Model Name",
-      cn: "模型代号",
-      sample: "deepseek-v4.1-flash / deepseek-v4-pro",
-      meaning: "指定「由该平台旗下的哪一位具体模型来作答」。",
-      analogy: "进餐厅后看菜单点具体菜名：日常快答选轻量高速版，复杂推理或编排选旗舰版。",
-      detail: "不同型号在推理深度、响应速度与单价上差异很大，例如 DeepSeek V4.1 Flash 主打高速高性价比，V4 Pro 主打深度复杂推理。",
-    },
-  ];
-
   const API_PROVIDERS = [
+    {
+      id: "sim",
+      name: "离线模拟体验（免注册）",
+      badge: "教学推荐 · 无需密钥与充值",
+      supportedInApp: true,
+      isSimulated: true,
+      url: "本地教学模拟环境（无需注册外部账号）",
+      baseUrl: "本地确定性模拟引擎（无外部请求）",
+      sampleModel: "offline-simulator（教学模拟）",
+      modelsNote: "无需输入私人 API Key，不产生任何费用，适合课堂演示与完整跟练",
+      costHint: "零费用 · 零外部依赖 · 可离线复现",
+      clientExampleTitle: "免配置直接在本平台体验",
+      clientExampleBody: "选择离线模拟体验时，本平台直接调用内置教学规则引擎与本地 Python 沙盒工具，无需填写任何个人 API Key 或配置第三方客户端。",
+      steps: [
+        "无需注册外部开发者账号，也无需充值或提供个人手机号/密钥。",
+        "在本平台实训台中直接编写指令并挂载沙盒工具，即可体验完整评测流程。",
+        "若后续想在自有项目里接入云端大模型，可切换右侧三个平台了解通用配置原理。",
+        "整个配置指南仅在本地浏览器交互演练，不会收集或上传任何真实凭证。",
+      ],
+    },
     {
       id: "deepseek",
       name: "DeepSeek 开放平台",
-      badge: "本系统默认对接 · 性价比高",
+      badge: "本系统后端支持接入 · OpenAI 兼容",
+      supportedInApp: true,
+      isSimulated: false,
       url: "https://platform.deepseek.com",
       baseUrl: "https://api.deepseek.com",
-      models: "deepseek-v4.1-flash / deepseek-v4-pro",
-      costHint: "充值 5–10 元足够个人实训练习数月",
+      sampleModel: "deepseek-chat",
+      modelsNote: "请以平台控制台最新文档中的模型 ID 为准（示例：deepseek-chat）",
+      costHint: "按输入/输出 Token 计费，具体单价与充值门槛请以官方计费页为准",
+      clientExampleTitle: "以 DeepSeek Harness 为例",
+      clientExampleBody: "在本地运行的 DeepSeek Harness 中进入「Settings → Models」，填写自己的 DeepSeek API Key 并保存即可按控制台开放列表选择模型；公开演示页请勿填入私人密钥。",
       steps: [
-        "浏览器打开 platform.deepseek.com，用手机号或邮箱登录开发者控制台。",
-        "左侧进入「充值」页面，先充小额测试（如 5 元，足够完成整门通识实训）。",
-        "点击「API keys」→「创建 API key」，命名为「通识课实训」。",
-        "立刻复制弹窗里 sk- 开头的完整密钥并保存（关闭弹窗后无法再次查看全文）。",
+        "在官方开发者控制台 platform.deepseek.com 注册并完成账户准备。",
+        "按官方计费页说明先做小额试用并设置月度消费上限，控制学习成本。",
+        "在「API keys」页面创建密钥，按用途命名便于日后单独停用。",
+        "密钥明文通常只在创建时展示一次，复制后仅保存在本机环境变量中。",
       ],
     },
     {
       id: "bailian",
       name: "阿里云百炼",
-      badge: "通义全系列 + 多模型统一调度",
+      badge: "仅教学示例 · 当前实训台暂不支持直接接入",
+      supportedInApp: false,
+      isSimulated: false,
       url: "https://bailian.console.aliyun.com",
       baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-      models: "qwen4-max / qwen3.8-max / deepseek-v4",
-      costHint: "新用户常带免费体验额度，支持 OpenAI 兼容格式",
+      sampleModel: "请在该平台控制台选择",
+      modelsNote: "百炼提供多款兼容 OpenAI 接口的模型，具体可用模型 ID 请在百炼控制台复制",
+      costHint: "按模型与输入/输出 Token 计费，体验额度及资费以阿里云百炼官方页面为准",
+      clientExampleTitle: "在支持自定义 Base URL 的客户端中配置",
+      clientExampleBody: "阿里云百炼采用 OpenAI 兼容模式，需同时填写百炼的 compatible-mode Base URL、百炼 API Key 以及控制台显示的准确模型 ID。当前实训台暂未开放直连百炼，仅作教学示例。",
       steps: [
-        "使用阿里云或支付宝账号登录 bailian.console.aliyun.com 并开通百炼服务。",
-        "点击右上角头像进入「API-KEY 管理」，创建并复制专属密钥。",
-        "在软件中填入兼容模式 Base URL 与所需模型代号即可直接调用。",
-        "在费用中心顺手开启消费预警，防止调试脚本循环触发意外扣费。",
+        "登录阿里云百炼控制台 bailian.console.aliyun.com 并按指引开通服务。",
+        "在「API-KEY 管理」中创建专用密钥，并开启费用预警通知。",
+        "在百炼模型广场核对需要调用的确切模型 ID（避免手填系列名导致报错）。",
+        "将兼容 Base URL、密钥与模型 ID 填入支持自定义兼容接口的本地项目或工具。",
       ],
     },
     {
       id: "siliconflow",
       name: "硅基流动聚合平台",
-      badge: "一个 Key 切换多家开源模型",
+      badge: "仅教学示例 · 当前实训台暂不支持直接接入",
+      supportedInApp: false,
+      isSimulated: false,
       url: "https://cloud.siliconflow.cn",
       baseUrl: "https://api.siliconflow.cn/v1",
-      models: "DeepSeek V4 / Qwen / GLM / MiniMax 等开源模型",
-      costHint: "提供轻量模型体验额度，适合横向对比各家开源模型",
+      sampleModel: "请在该平台控制台选择",
+      modelsNote: "聚合平台托管多家开源模型，请直接从模型广场复制完整模型 ID（含命名空间）",
+      costHint: "各模型单价与免费试用政策会动态调整，请以平台官方计费页为准",
+      clientExampleTitle: "在支持自定义 Base URL 的本地项目中配置",
+      clientExampleBody: "使用聚合平台时必须把 Base URL 改为该平台地址，并复制模型广场的完整模型 ID。当前实训台暂不支持直接接入硅基流动，仅用于理解通用 OpenAI 兼容配置方式。",
       steps: [
-        "登录 cloud.siliconflow.cn 完成账号注册与控制台开通。",
-        "在「API 密钥」页面新建并复制以 sk- 开头的密钥。",
-        "从模型广场复制需要的模型名称，连同 Base URL 填入客户端或 .env 文件。",
-        "只使用官方或知名云平台地址，切勿把密钥填进来源不明的陌生网站。",
+        "在正规聚合平台控制台 cloud.siliconflow.cn 完成注册与登录。",
+        "在「API 密钥」页面创建学习专用密钥，并设置合理的用量限制。",
+        "从平台模型列表复制准确的模型 ID，与该平台 Base URL 配套使用。",
+        "切勿在来源不明的第三方网页粘贴个人密钥，也不在公开演示环境保存私人凭证。",
       ],
     },
   ];
+
+  function _getApiTrioForProvider(prov) {
+    return [
+      {
+        id: "base_url",
+        label: "Base URL",
+        cn: "接口地址",
+        sample: prov.baseUrl,
+        meaning: `告诉客户端「把请求发往 ${prov.name} 对应的服务器地址」。`,
+        analogy: "就像寄快递必须写对收件地址——切换到不同平台时，Base URL 必须同步更改，不能混用上一个平台的地址。",
+        detail: prov.isSimulated
+          ? "模拟体验模式全部在本地运行，不需要连接外部 Base URL，也不会发送真实网络请求。"
+          : `当前所选「${prov.name}」的示例兼容地址为 ${prov.baseUrl}（实际接入时请以该平台最新官方文档为准）。`,
+      },
+      {
+        id: "api_key",
+        label: "API Key",
+        cn: "身份密钥",
+        sample: prov.isSimulated ? "无需密钥（本地模拟体验）" : "DEMO_KEY_ONLY（演示占位，请勿填真实密钥）",
+        meaning: "证明「你是谁、费用从哪个开发者账户扣除」。",
+        analogy: "相当于银行卡密码加扣款凭证——谁拿到你的密钥，谁就能以你的名义发起调用并产生账单。",
+        detail: "这里仅用无效占位符 DEMO_KEY_ONLY 做教学示意。真实密钥只应存放在你本机受控的 .env 环境变量中，绝不在公开网页、聊天群或公开代码库中明文填写。",
+      },
+      {
+        id: "model_name",
+        label: "Model Name",
+        cn: "模型代号",
+        sample: prov.sampleModel,
+        meaning: "指定「由该平台旗下的哪一个确切模型 ID 来处理本次请求」。",
+        analogy: "就像按餐厅菜单里的标准菜品编号下单：不同平台对同一系列模型的 ID 写法往往不同，不能把多个名字拼在一起。",
+        detail: prov.modelsNote,
+      },
+    ];
+  }
 
   // =========================================================================
   // 3. 国内外主流大模型与 Agent 生态图谱（一行一厂 · 含 2026 最新模型名与命名小百科）
@@ -666,18 +720,296 @@ window.ConceptExtended = (() => {
   ];
 
   // =========================================================================
-  // 4. Internal State
+  // 1.5 DIC-01: Unified Concept-Map Core & Engineering Terms (13 Nodes -> Glossary Index)
   // =========================================================================
+  const CONCEPT_GLOSSARY_ITEMS = [
+    {
+      id: "prompt_concept",
+      cat: "io",
+      en: "Prompt",
+      term: "提示词（Prompt）",
+      aliases: ["prompt", "提示词", "指令", "提问"],
+      conceptId: "prompt",
+      taskId: "gen_01",
+      relatedIds: ["token_concept", "api_concept", "guardrail_concept"],
+      oneLine: "你发给大模型的文字说明书，决定它扮演谁、做什么、按什么格式答以及守哪些边界。",
+      detail: "结构化 Prompt 通常包含角色定位、清晰目标、格式规范与边界约束四要素。相比模糊的一句话提问，清晰无歧义的指令能显著减少格式偏移与无根据编造。",
+      analogy: "就像给新同事布置任务时给清背景、交付模板和禁区，而不是只说一句“帮我搞一下”。",
+      tip: "先写清「要交付什么」和「材料没写时怎么办」，往往比堆砌辞藻更管用。",
+    },
+    {
+      id: "token_concept",
+      cat: "io",
+      en: "Token",
+      term: "Token（信息计量单元）",
+      aliases: ["token", "词元", "切分", "计费单位"],
+      conceptId: "token",
+      taskId: "gen_09",
+      relatedIds: ["prompt_concept", "api_concept"],
+      oneLine: "大模型切分阅读与生成文字的最小计量积木，同时决定上下文占用与接口计费。",
+      detail: "不同模型的分词器规则不同，通常 1–2 个汉字或 1 个常见英文单词约对应 1 个 Token。输入提示词、历史记录、工具返回和模型输出均计入总 Token 消耗。",
+      analogy: "就像物流计费按标准包裹箱计数，字数越多、附带历史越长，占用的箱子就越多。",
+      tip: "费用由平台计价版本、输入 Token 与输出 Token 共同决定，长对话及时精简或另开新会话。",
+    },
+    {
+      id: "api_concept",
+      cat: "io",
+      en: "API",
+      term: "API（应用程序接口）",
+      aliases: ["api", "接口", "base url", "api key", "endpoint"],
+      conceptId: "api",
+      relatedIds: ["prompt_concept", "tools_concept", "mcp_concept"],
+      oneLine: "软件与大模型服务器之间按统一格式收发请求与响应的标准通信通道。",
+      detail: "调用云端大模型 API 通常需要配置三件套：接口地址（Base URL）、身份凭证（API Key）与模型代号（Model ID）。网页与程序通过 HTTPS 发送结构化 JSON 请求并接收模型响应。",
+      analogy: "就像餐厅服务员：你把点菜单（请求）交给服务员（API），由他送进后厨再把成品端回来。",
+      tip: "API Key 属于个人扣费凭证，仅可放在受控服务端环境变量中，切勿贴进公开前端代码或聊天群。",
+    },
+    {
+      id: "guardrail_concept",
+      cat: "deploy",
+      en: "Guardrails",
+      term: "安全护栏（Guardrails）",
+      aliases: ["guardrail", "guardrails", "安全护栏", "护栏", "风控"],
+      conceptId: "guardrail",
+      taskId: "agt_06",
+      relatedIds: ["prompt_concept", "agent_concept"],
+      oneLine: "架设在输入入口与输出出口的规则防线，用于拦截提示词注入、隐私泄露与越权调用。",
+      detail: "可靠的安全护栏不能只靠一句提示词劝说，而应结合最小工具权限、本地隐私脱敏、输入输出规则检查与受控沙盒执行，同时避免把正常业务问题一刀切误拒。",
+      analogy: "就像机场安检门：既拦下违禁品，又让合规旅客顺畅通行。",
+      tip: "实训中遇到隐私字段先脱敏再处理，切勿将无关的高危工具挂载给普通助手。",
+    },
+    {
+      id: "llm_concept",
+      cat: "model",
+      en: "LLM",
+      term: "大语言模型（LLM）",
+      aliases: ["llm", "大模型", "大语言模型", "large language model"],
+      conceptId: "llm",
+      taskId: "gen_08",
+      relatedIds: ["rag_concept", "tools_concept", "agent_concept"],
+      oneLine: "经海量语料训练的概率预测引擎，擅长语言理解、归纳与推理规划，但本身不自带实时查库或精确计算器。",
+      detail: "LLM 的核心机制是根据已有上下文预测下一个最合理的 Token。它知识受限于训练截止时间且可能自信地编造未知事实（幻觉），因此在严肃任务中常与 RAG 知识库和外部工具配合使用。",
+      analogy: "像一位博学的闭卷全才：表达和逻辑很强，但查实时数据和算复杂账目仍需要翻资料和按计算器。",
+      tip: "不要把大模型当成无所不知的权威数据库；涉及真实数据与规章时务必查证依据。",
+    },
+    {
+      id: "rag_concept",
+      cat: "rag",
+      en: "RAG",
+      term: "RAG（检索增强生成）",
+      aliases: ["rag", "检索增强", "检索增强生成", "知识库问答"],
+      conceptId: "rag",
+      taskId: "agt_03",
+      relatedIds: ["llm_concept", "tools_concept"],
+      oneLine: "回答前先从外部知识库检索最相关的原文片段，再把原文放入上下文让大模型照着作答。",
+      detail: "RAG 并非重新训练模型，而是把“闭卷考试”变成“开卷查资料”。但检索结果仍受分块质量、知识库时效和排序精度影响，回答时须核对条款原文与适用范围，未收录内容应诚实标注未提及。",
+      analogy: "答疑前先翻开规章手册找到对应条款原文，再照着原文回答，而不是凭印象瞎猜。",
+      tip: "知识库未收录的问题绝不能硬答，应明确提示「资料未提及」并给出核实渠道。",
+    },
+    {
+      id: "tools_concept",
+      cat: "agent",
+      en: "Tools",
+      term: "Tools（外部工具 / 工具调用）",
+      aliases: ["tools", "tool", "工具", "工具调用", "外部工具", "沙盒工具"],
+      conceptId: "tools",
+      taskId: "agt_01",
+      relatedIds: ["agent_concept", "mcp_concept"],
+      oneLine: "为大模型配上的受控“双手”，把精确计算、查课表、检校规与隐私脱敏交给确定性代码执行。",
+      detail: "大模型通过 Function Calling 输出结构化参数，宿主程序在沙盒中执行对应工具并回传真实观测值。工具挂载遵循最小权限原则，选择工具与实际运行结果应分开观察与核验。",
+      analogy: "再聪明的大脑算 40 门课加权绩点也会按计算器——大脑决定按哪个键，计算器保证结果精确。",
+      tip: "只挂载当前任务必需的工具；工具失败或返回空值时必须如实报告，不能自行编造返回值。",
+    },
+    {
+      id: "agent_concept",
+      cat: "agent",
+      en: "Agent",
+      term: "Agent（智能体）",
+      aliases: ["agent", "智能体", "ai agent", "代理"],
+      conceptId: "agent",
+      taskId: "agt_04",
+      relatedIds: ["llm_concept", "tools_concept", "rag_concept", "workflow_concept"],
+      oneLine: "以大模型为大脑，组合提示词、知识库、工具与安全护栏，能多步查证并完成任务的闭环系统。",
+      detail: "相比单轮聊天机器人，Agent 会交替进行思考、调工具、观察结果并判断是否证据充分；遇到缺失条件时会列出待核实项而不是草率下结论。",
+      analogy: "普通聊天像只给建议的顾问，Agent 像能翻手册、按计算器、核对完再汇报的数字助理。",
+      tip: "先练好单体 Agent 的工具选配与证据核验，再根据复杂度决定是否引入多智能体。",
+    },
+    {
+      id: "mcp_concept",
+      cat: "agent",
+      en: "MCP",
+      term: "MCP（模型上下文协议）",
+      aliases: ["mcp", "model context protocol", "模型上下文协议"],
+      conceptId: "mcp",
+      taskId: "agt_04",
+      relatedIds: ["tools_concept", "skill_concept", "agent_concept"],
+      oneLine: "统一 AI 客户端与外部工具、数据源连接方式的开放协议，将 M×N 定制适配简化为 M+N 标准接入。",
+      detail: "由 Anthropic 开源推广的开放连接标准。工具与数据源按 MCP Server 封装一次，即可被多个支持 MCP 的客户端发现与调用；但落地仍需单独核查最小权限、认证与版本兼容。",
+      analogy: "就像 AI 世界的 USB-C 通用接口，不必为每种电脑和每种外设各做一根专用转接线。",
+      tip: "Function Calling 是单次调用机制，MCP 是跨应用复用工具服务的统一连接标准。",
+    },
+    {
+      id: "skill_concept",
+      cat: "agent",
+      en: "Skill",
+      term: "Skill（可复用技能包）",
+      aliases: ["skill", "skills", "技能", "技能包", "sop"],
+      conceptId: "skill",
+      taskId: "gen_01",
+      relatedIds: ["prompt_concept", "workflow_concept", "mcp_concept"],
+      oneLine: "把经过验证的操作步骤、检查清单与辅助脚本封装成按需加载的模块化能力包。",
+      detail: "Skill 区分「每次都在变的单次材料」与「可反复套用的规范流程」，让智能体在匹配到对应任务时自动遵循标准操作步骤；但流程可复用不代表结果必然零失误，仍需客观核验。",
+      analogy: "把老员工总结好的《新闻审核 SOP + 检查清单》装订成册，新人随时翻开照做。",
+      tip: "把反复出现的格式规范和校验清单沉淀成 Skill，能大幅提升跨任务稳定性。",
+    },
+    {
+      id: "memory_concept",
+      cat: "agent",
+      en: "Memory",
+      term: "Memory（长期记忆）",
+      aliases: ["memory", "记忆", "长期记忆", "短期记忆"],
+      conceptId: "memory",
+      taskId: "gen_03",
+      relatedIds: ["token_concept", "agent_concept"],
+      oneLine: "跨对话持久化保存用户非敏感偏好与学习上下文，并在新会话中按需召回的机制。",
+      detail: "短期工作记忆随新对话清空，受限于单次上下文窗口；长期记忆将可复用的偏好（如输出风格）持久化保存。设计记忆系统时必须区分可保留偏好与应回避的个人敏感标识，支持随时撤销与删除。",
+      analogy: "短期上下文像草稿纸，长期 Memory 像个人工作笔记本——但绝不把密码和身份证抄在公开笔记本里。",
+      tip: "只让 AI 长期记住非敏感协作偏好，涉及真实隐私或密钥的信息绝不写入持久记忆。",
+    },
+    {
+      id: "workflow_concept",
+      cat: "agent",
+      en: "Workflow",
+      term: "Workflow（确定性工作流）",
+      aliases: ["workflow", "工作流", "流水线", "编排"],
+      conceptId: "workflow",
+      taskId: "agt_08",
+      relatedIds: ["agent_concept", "skill_concept", "multi_agent_concept"],
+      oneLine: "把明确步骤与合规依赖编排为可预测的固定流水线，适合强合规、高频重复业务。",
+      detail: "在工程落地中，步骤清晰且有严格先后依赖（如必须先隐私脱敏再分类归档）的任务优先用确定性 Workflow，成本和稳定性更可控；而路径未知的开放探索才交给自主规划 Agent。",
+      analogy: "工厂标准化装配线（Workflow）适合稳定量产；自由勘探队（Agent）适合未知地形。",
+      tip: "能用清晰工作流稳妥解决的合规流程，不必强行交给完全自由发挥的自主智能体。",
+    },
+    {
+      id: "multi_agent_concept",
+      cat: "agent",
+      en: "Multi-Agent",
+      term: "Multi-Agent（多智能体协同）",
+      aliases: ["multi-agent", "multi agent", "multiagent", "多智能体", "多代理"],
+      conceptId: "multi_agent",
+      taskId: "agt_08",
+      relatedIds: ["agent_concept", "workflow_concept", "memory_concept"],
+      oneLine: "把复杂任务拆给规划、执行、质检等不同角色的智能体分工协作与交叉复核。",
+      detail: "多智能体可以隔离各环节上下文、由独立质检角色核查事实与安全红线；但同时会增加通信轮次、响应延迟与 Token 成本，轻量任务应优先保持单体简洁。",
+      analogy: "小事一个人办最快；大型项目才需要策划、执行和质检三人小组分工把关。",
+      tip: "仅当单一上下文装不下或确实需要独立复核时再启用多智能体。",
+    },
+  ];
+
+  // Combine 13 Concept Map terms + 36 extended glossary terms into one unified index (DIC-01)
+  const ALL_GLOSSARY_ITEMS = [
+    ...CONCEPT_GLOSSARY_ITEMS,
+    ...GLOSSARY_ITEMS.map((it, i) => ({ id: it.id || `term_${i}`, ...it })),
+  ];
+
+  // =========================================================================
+  // 4. Internal State (with persisted API practice progress)
+  // =========================================================================
+  function _apiStoreKey() {
+    const lid = localStorage.getItem("ai_lab_learner_id") || "guest";
+    return `ai_lab_api_guide_v2:${lid}`;
+  }
+  function _loadApiStore() {
+    try {
+      const raw = localStorage.getItem(_apiStoreKey());
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return { readSteps: [1], quizPassed: {}, step1Choice: null, step2Pairs: {}, step3Target: "app", step4Picks: {} };
+  }
+  function _saveApiStore() {
+    try {
+      localStorage.setItem(
+        _apiStoreKey(),
+        JSON.stringify({
+          readSteps: Array.from(state.apiReadSteps),
+          quizPassed: state.apiQuizPassed,
+          step1Choice: state.apiStep1Choice,
+          step2Pairs: state.apiStep2Pairs,
+          step3Target: state.apiStep3Target,
+          step4Picks: state.apiStep4Picks,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }
+  const _apiInit = _loadApiStore();
+
   const state = {
     glossaryCat: "all",
     glossaryQuery: "",
+    glossaryHistory: [],
+    glossaryTriggerEl: null,
     apiStep: 1, // 1 | 2 | 3 | 4
     apiTrioFocus: "base_url",
-    apiProviderId: "deepseek",
+    apiProviderId: "sim",
+    apiReadSteps: new Set(_apiInit.readSteps || [1]),
+    apiQuizPassed: _apiInit.quizPassed || {},
+    apiStep1Choice: _apiInit.step1Choice || null,
+    apiStep2Pairs: _apiInit.step2Pairs || {},
+    apiStep2ActiveCard: null,
+    apiStep3Target: _apiInit.step3Target || "app",
+    apiStep4Picks: _apiInit.step4Picks || {},
+    // Ecosystem filters (ECO-01)
+    ecoViewMode: "task", // "task" | "vendor"
+    ecoTask: "all",
+    ecoRegion: "all",
+    ecoType: "all",
+    ecoQuery: "",
+    ecoExpanded: new Set(),
+    ecoShowAudit: false,
+    ecoCompareIds: [],
+    ecoQuizPick: null,
   };
 
+  function _normSearch(s) {
+    return String(s || "")
+      .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/[\u2010-\u2015\u2212\-_\s/·()（）]+/g, "")
+      .toLowerCase();
+  }
+
+  function _scoreGlossaryItem(item, rawQuery) {
+    const qRaw = String(rawQuery || "").trim().toLowerCase();
+    const qNorm = _normSearch(rawQuery);
+    if (!qNorm) return { score: 1, reason: "" };
+
+    const enNorm = _normSearch(item.en);
+    const cnNorm = _normSearch(item.term);
+    const aliasNorms = (item.aliases || []).map(_normSearch);
+
+    if (enNorm === qNorm || cnNorm === qNorm || aliasNorms.includes(qNorm)) {
+      return { score: 100, reason: "精确命中词条" };
+    }
+    if (enNorm.startsWith(qNorm) || cnNorm.startsWith(qNorm) || aliasNorms.some((a) => a.startsWith(qNorm))) {
+      return { score: 80, reason: "命中词条名 / 别名" };
+    }
+    if (enNorm.includes(qNorm) || cnNorm.includes(qNorm) || aliasNorms.some((a) => a.includes(qNorm))) {
+      return { score: 60, reason: "命中标题 / 别名" };
+    }
+    if ((item.oneLine || "").toLowerCase().includes(qRaw) || _normSearch(item.oneLine).includes(qNorm)) {
+      return { score: 30, reason: "命中简介" };
+    }
+    if ((item.detail || "").toLowerCase().includes(qRaw) || _normSearch(item.detail).includes(qNorm)) {
+      return { score: 15, reason: "命中原理说明" };
+    }
+    return { score: 0, reason: "" };
+  }
+
   // =========================================================================
-  // 6. Render 1: AI 词典（一行 3 卡 + 放大版毛玻璃二级详情弹窗）
+  // 6. Render 1: AI 词典（DIC-01 统一检索 + DIC-02 焦点陷阱详情弹窗与双向跳转）
   // =========================================================================
   function _ensureGlossaryModal() {
     let modal = document.getElementById("ceGlossaryModal");
@@ -688,9 +1020,10 @@ window.ConceptExtended = (() => {
     modal.className = "ce-blur-modal hidden no-print";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "ceGlossaryModalTitle");
     modal.innerHTML = `
       <div class="ce-blur-backdrop" data-close-glossary="1"></div>
-      <div class="ce-blur-dialog" id="ceGlossaryDialog"></div>
+      <div class="ce-blur-dialog" id="ceGlossaryDialog" tabindex="-1"></div>
     `;
     document.body.appendChild(modal);
 
@@ -700,28 +1033,69 @@ window.ConceptExtended = (() => {
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      if (modal.classList.contains("hidden")) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
         _closeGlossaryModal();
+        return;
+      }
+      // DIC-02 Focus Trap inside glossary dialog
+      if (e.key === "Tab") {
+        const dialog = document.getElementById("ceGlossaryDialog");
+        const focusables = dialog
+          ? Array.from(dialog.querySelectorAll('button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+          : [];
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
     return modal;
   }
 
-  function _openGlossaryModal(idx) {
-    const item = GLOSSARY_ITEMS[idx];
+  function _openGlossaryModal(idx, pushHistory = false, triggerEl = null) {
+    const item = ALL_GLOSSARY_ITEMS[idx];
     if (!item) return;
+    if (triggerEl) state.glossaryTriggerEl = triggerEl;
+    if (pushHistory) state.glossaryHistory.push(idx);
+    else state.glossaryHistory = [idx];
+
     const catMap = Object.fromEntries(GLOSSARY_CATEGORIES.map((c) => [c.id, c.label]));
     const modal = _ensureGlossaryModal();
     const dialog = document.getElementById("ceGlossaryDialog");
 
+    const relatedItems = (item.relatedIds || [])
+      .map((rid) => ALL_GLOSSARY_ITEMS.findIndex((x) => x.id === rid))
+      .filter((rIdx) => rIdx >= 0 && rIdx !== idx)
+      .slice(0, 3);
+    // Fallback related from same category if not explicitly declared
+    if (relatedItems.length === 0) {
+      ALL_GLOSSARY_ITEMS.forEach((x, rIdx) => {
+        if (x.cat === item.cat && rIdx !== idx && relatedItems.length < 3) relatedItems.push(rIdx);
+      });
+    }
+
+    const canBack = state.glossaryHistory.length > 1;
+
     dialog.innerHTML = `
       <div class="ce-gd-head">
         <div>
-          <span class="badge badge-blue">${esc(catMap[item.cat] || item.cat)}</span>
-          <h3 class="ce-gd-en">${esc(item.en)}</h3>
-          <div class="ce-gd-cn">${esc(item.term)}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            ${canBack ? `<button type="button" class="btn btn-xs btn-ghost" id="ceGdBackBtn">← 上一词条</button>` : ""}
+            <span class="badge badge-blue">${esc(catMap[item.cat] || item.cat)}</span>
+            ${item.conceptId ? `<span class="badge badge-soft">已关联概念全景图</span>` : ""}
+          </div>
+          <h3 class="ce-gd-en" id="ceGlossaryModalTitle">${esc(item.term)}</h3>
+          <div class="ce-gd-cn">${esc(item.en)}</div>
         </div>
-        <button type="button" class="icon-close ce-gd-close" data-close-glossary="1" aria-label="关闭">&times;</button>
+        <button type="button" class="icon-close ce-gd-close" data-close-glossary="1" aria-label="关闭词条详情">&times;</button>
       </div>
       <div class="ce-gd-body">
         <div class="ce-gd-section">
@@ -742,54 +1116,126 @@ window.ConceptExtended = (() => {
             <p>${esc(item.tip)}</p>
           </div>
         </div>
+
+        <div class="ce-gd-actions-bar">
+          ${
+            relatedItems.length
+              ? `<div class="ce-gd-related">
+                  <span class="ce-mini-label">相关词条：</span>
+                  ${relatedItems
+                    .map(
+                      (rIdx) =>
+                        `<button type="button" class="ce-rel-chip" data-open-rel="${rIdx}">${esc(ALL_GLOSSARY_ITEMS[rIdx].term)}</button>`
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+          <div class="ce-gd-jumps">
+            ${
+              item.conceptId
+                ? `<button type="button" class="btn btn-sm btn-outline" id="ceGdToMapBtn">回到概念关系图</button>`
+                : ""
+            }
+            ${
+              item.taskId
+                ? `<button type="button" class="btn btn-sm btn-primary" id="ceGdToTaskBtn">去做一道对应实训题 →</button>`
+                : ""
+            }
+          </div>
+        </div>
       </div>
     `;
 
     modal.classList.remove("hidden");
     document.body.classList.add("ce-modal-open");
+
+    // Focus close button immediately so keyboard Tab stays strictly inside dialog (DIC-02)
+    const closeBtn = dialog.querySelector(".ce-gd-close");
+    if (closeBtn) closeBtn.focus();
+
+    dialog.querySelector("#ceGdBackBtn")?.addEventListener("click", () => {
+      state.glossaryHistory.pop();
+      const prevIdx = state.glossaryHistory.pop();
+      if (prevIdx != null) _openGlossaryModal(prevIdx, true);
+    });
+    dialog.querySelectorAll("[data-open-rel]").forEach((btn) => {
+      btn.onclick = () => _openGlossaryModal(Number(btn.dataset.openRel), true);
+    });
+    dialog.querySelector("#ceGdToMapBtn")?.addEventListener("click", () => {
+      _closeGlossaryModal(false);
+      window.ConceptExplorer?.selectConcept?.(item.conceptId, { focusDetail: true });
+    });
+    dialog.querySelector("#ceGdToTaskBtn")?.addEventListener("click", () => {
+      _closeGlossaryModal(false);
+      window.AppNav?.openTaskFromConcept?.({
+        taskId: item.taskId,
+        mode: item.taskId === "gen_01" || item.taskId === "agt_04" ? "guided" : "free",
+        goal: `从 AI 词典「${item.term}」跳转：在对应任务中实操巩固`,
+        returnLayer: "glossary",
+      });
+    });
   }
 
-  function _closeGlossaryModal() {
+  function _closeGlossaryModal(restoreFocus = true) {
     const modal = document.getElementById("ceGlossaryModal");
     if (modal) modal.classList.add("hidden");
     document.body.classList.remove("ce-modal-open");
+    if (restoreFocus && state.glossaryTriggerEl && typeof state.glossaryTriggerEl.focus === "function") {
+      state.glossaryTriggerEl.focus();
+    }
   }
 
   function _renderGlossaryBody(bodyEl) {
-    const q = state.glossaryQuery.trim().toLowerCase();
-    const filtered = GLOSSARY_ITEMS.map((item, idx) => ({ item, idx })).filter(({ item }) => {
-      const catOk = state.glossaryCat === "all" || item.cat === state.glossaryCat;
-      if (!catOk) return false;
-      if (!q) return true;
-      return (
-        item.en.toLowerCase().includes(q) ||
-        item.term.toLowerCase().includes(q) ||
-        item.oneLine.toLowerCase().includes(q) ||
-        item.detail.toLowerCase().includes(q)
-      );
-    });
+    const q = state.glossaryQuery.trim();
+    const scoredAll = ALL_GLOSSARY_ITEMS.map((item, idx) => ({
+      item,
+      idx,
+      ..._scoreGlossaryItem(item, q),
+    }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || a.idx - b.idx);
 
+    const filtered = scoredAll.filter(
+      ({ item }) => state.glossaryCat === "all" || item.cat === state.glossaryCat
+    );
+    const otherCatCount = scoredAll.length - filtered.length;
     const catMap = Object.fromEntries(GLOSSARY_CATEGORIES.map((c) => [c.id, c.label]));
+
+    const conflictHint =
+      q && state.glossaryCat !== "all" && otherCatCount > 0
+        ? `<div class="ce-info-banner" style="margin-bottom:10px;">
+            当前分类下命中 <strong>${filtered.length}</strong> 条，其他分类另有 <strong>${otherCatCount}</strong> 条相关结果。
+            <button type="button" class="btn-link" id="ceShowAllCatHitsBtn">查看全部分类的 ${scoredAll.length} 条结果 →</button>
+          </div>`
+        : "";
 
     bodyEl.innerHTML = `
       <div class="ce-result-meta">
-        点击任意卡片展开悬浮详情页查看完整原理、类比与实战技巧 · 当前共 <strong>${filtered.length}</strong> 条
+        点击任意卡片展开详情（已合并概念全景图 13 个核心节点与扩展词条，共 <strong>${ALL_GLOSSARY_ITEMS.length}</strong> 条） · 当前显示 <strong>${filtered.length}</strong> 条
+        ${q ? `<button type="button" class="btn-link" id="ceClearGlossQueryBtn" style="margin-left:8px;">清除关键词</button>` : ""}
       </div>
-
+      ${conflictHint}
       ${
         filtered.length === 0
-          ? `<div class="ce-empty-state">未找到包含「${esc(state.glossaryQuery)}」的词条，试试换一个关键词或切回「全部概念」。</div>`
+          ? `<div class="ce-empty-state">
+              <p>未找到包含「${esc(state.glossaryQuery)}」的词条。</p>
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn btn-sm btn-primary" id="ceEmptyClearBtn">清除关键词</button>
+                <button type="button" class="btn btn-sm btn-outline" id="ceEmptyResetCatBtn">重置为全部分类</button>
+              </div>
+            </div>`
           : `<div class="ce-glossary-grid">
               ${filtered
                 .map(
-                  ({ item, idx }) => `
+                  ({ item, idx, reason }) => `
                 <button type="button" class="ce-term-card ce-term-clickable" data-term-idx="${idx}">
                   <div class="ce-term-head">
                     <span class="badge badge-soft">${esc(catMap[item.cat] || item.cat)}</span>
-                    <span class="ce-term-arrow">展开详解 →</span>
+                    ${reason ? `<span class="badge badge-blue">${esc(reason)}</span>` : `<span class="ce-term-arrow">展开详解 →</span>`}
                   </div>
-                  <div class="ce-term-en-main">${esc(item.en)}</div>
-                  <div class="ce-term-cn-sub">${esc(item.term)}</div>
+                  <div class="ce-term-en-main">${esc(item.term)}</div>
+                  <div class="ce-term-cn-sub">${esc(item.en)}</div>
                   <p class="ce-term-preview">${esc(item.oneLine)}</p>
                 </button>
               `
@@ -800,7 +1246,27 @@ window.ConceptExtended = (() => {
     `;
 
     bodyEl.querySelectorAll("[data-term-idx]").forEach((card) => {
-      card.onclick = () => _openGlossaryModal(Number(card.dataset.termIdx));
+      card.onclick = () => _openGlossaryModal(Number(card.dataset.termIdx), false, card);
+    });
+    const resetSearch = (resetCat = false) => {
+      state.glossaryQuery = "";
+      if (resetCat) state.glossaryCat = "all";
+      const inp = document.getElementById("ceGlossarySearch");
+      if (inp) inp.value = "";
+      document.querySelectorAll("#ceGlossaryCats [data-gcat]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gcat === state.glossaryCat);
+      });
+      _renderGlossaryBody(bodyEl);
+    };
+    bodyEl.querySelector("#ceClearGlossQueryBtn")?.addEventListener("click", () => resetSearch(false));
+    bodyEl.querySelector("#ceEmptyClearBtn")?.addEventListener("click", () => resetSearch(false));
+    bodyEl.querySelector("#ceEmptyResetCatBtn")?.addEventListener("click", () => resetSearch(true));
+    bodyEl.querySelector("#ceShowAllCatHitsBtn")?.addEventListener("click", () => {
+      state.glossaryCat = "all";
+      document.querySelectorAll("#ceGlossaryCats [data-gcat]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gcat === "all");
+      });
+      _renderGlossaryBody(bodyEl);
     });
   }
 
@@ -878,7 +1344,7 @@ window.ConceptExtended = (() => {
           </marker>
         </defs>
         <rect x="8" y="10" width="896" height="132" rx="14" fill="#F8FBFF" stroke="#E1E7F0" stroke-dasharray="5 4" />
-        <text x="24" y="28" fill="#5D7296" font-size="11.2" font-weight="600">点击下方任意节点，聚焦查看该步骤的可视化图解与实操演示（当前第 ${s} / 4 步）</text>
+        <text x="24" y="28" fill="#5D7296" font-size="11.2" font-weight="600">点击下方任意节点，聚焦查看该步骤的可视化图解与实操演示</text>
         ${arrows
           .map(
             (a) =>
@@ -910,15 +1376,17 @@ window.ConceptExtended = (() => {
   }
 
   function _renderApiStepBody() {
+    const prov = API_PROVIDERS.find((p) => p.id === state.apiProviderId) || API_PROVIDERS[0];
+    const trioList = _getApiTrioForProvider(prov);
+
     if (state.apiStep === 1) {
-      const prov = API_PROVIDERS.find((p) => p.id === state.apiProviderId) || API_PROVIDERS[0];
       return `
         <div class="ce-api-stage-grid">
           <div class="panel ce-ext-panel">
             <div class="panel-header">
               <div>
-                <h3 class="panel-title">01 · 选择一家国内正规开放平台</h3>
-                <p class="panel-sub">切换平台查看对应的控制台地址、Base URL 与拿 Key 步骤</p>
+                <h3 class="panel-title">01 · 先选学习模式或查看开放平台</h3>
+                <p class="panel-sub">零基础可直接选「离线模拟体验」免注册学习；也可切换各平台对比控制台与兼容地址</p>
               </div>
             </div>
             <div class="ce-provider-tabs">
@@ -934,7 +1402,7 @@ window.ConceptExtended = (() => {
               <div class="ce-provider-head">
                 <div>
                   <h4>${esc(prov.name)}</h4>
-                  <span class="badge badge-soft">${esc(prov.badge)}</span>
+                  <span class="badge ${prov.supportedInApp ? "badge-blue" : "ce-badge-warn"}">${esc(prov.badge)}</span>
                 </div>
                 <span class="ce-provider-cost">${esc(prov.costHint)}</span>
               </div>
@@ -947,32 +1415,34 @@ window.ConceptExtended = (() => {
           <div class="panel ce-ext-panel ce-api-visual-card">
             <div class="panel-header">
               <div>
-                <h3 class="panel-title">平台参数卡片（复制对照）</h3>
-                <p class="panel-sub">拿到密钥后，这三项就是接下来要填进软件的全部内容</p>
+                <h3 class="panel-title">当前所选平台参数对照（全步骤同步）</h3>
+                <p class="panel-sub">切换到下一步时，所有示例地址、模型说明与配置指引均跟随「${esc(prov.name)}」联动</p>
               </div>
             </div>
             <div class="ce-mock-console">
-              <div class="ce-mock-bar"><span></span><span></span><span></span><em>${esc(prov.name)} · 控制台速查</em></div>
+              <div class="ce-mock-bar"><span></span><span></span><span></span><em>${esc(prov.name)} · 参数速查</em></div>
               <div class="ce-mock-row">
-                <span class="ce-mini-label">开放平台网址</span>
-                <code>${esc(prov.url)}</code>
+                <span class="ce-mini-label">控制台入口（人点网页看账单）</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <code>${esc(prov.url)}</code>
+                  ${prov.url.startsWith("http") ? `<button type="button" class="btn btn-xs btn-ghost" data-copy-val="${esc(prov.url)}">复制</button>` : ""}
+                </div>
               </div>
               <div class="ce-mock-row">
-                <span class="ce-mini-label">OpenAI 兼容 Base URL</span>
-                <code>${esc(prov.baseUrl)}</code>
+                <span class="ce-mini-label">接口 Base URL（填进程序/客户端）</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <code>${esc(prov.baseUrl)}</code>
+                  ${prov.baseUrl.startsWith("http") ? `<button type="button" class="btn btn-xs btn-ghost" data-copy-val="${esc(prov.baseUrl)}">复制</button>` : ""}
+                </div>
               </div>
               <div class="ce-mock-row">
-                <span class="ce-mini-label">常用模型代号</span>
-                <code>${esc(prov.models)}</code>
+                <span class="ce-mini-label">示例模型 ID</span>
+                <code>${esc(prov.sampleModel)}</code>
               </div>
               <div class="ce-mock-row warn">
-                <span class="ce-mini-label">创建弹窗提醒</span>
-                <span>密钥只完整显示一次，点击复制后立刻保存，切勿关窗丢失。</span>
+                <span class="ce-mini-label">接入状态与提醒</span>
+                <span>${esc(prov.modelsNote)}</span>
               </div>
-            </div>
-            <div class="ce-step-nav">
-              <span></span>
-              <button type="button" class="btn btn-primary btn-sm" data-goto-step="2">下一步：看懂配置三件套 →</button>
             </div>
           </div>
         </div>
@@ -980,19 +1450,23 @@ window.ConceptExtended = (() => {
     }
 
     if (state.apiStep === 2) {
-      const focus = API_TRIO.find((t) => t.id === state.apiTrioFocus) || API_TRIO[0];
+      const focus = trioList.find((t) => t.id === state.apiTrioFocus) || trioList[0];
       return `
+        <div class="ce-info-banner">
+          当前正在以 <strong>${esc(prov.name)}</strong> 为例演示配置三件套（${esc(prov.badge)}）。如需对比其他平台，可点击 <button type="button" class="btn-link" data-goto-step="1">返回第 1 步切换平台</button>。
+        </div>
         <div class="ce-api-stage-grid">
           <div class="panel ce-ext-panel">
             <div class="panel-header">
               <div>
-                <h3 class="panel-title">02 · 交互解剖：软件里的配置表单长什么样？</h3>
-                <p class="panel-sub">点击下方任意一个模拟输入框，右侧立刻高亮解释它的作用</p>
+                <h3 class="panel-title">02 · 软件里的 API 配置表长什么样？</h3>
+                <p class="panel-sub">点击下方任意字段，右侧同步用大白话解释它在「${esc(prov.name)}」中的作用</p>
               </div>
             </div>
             <div class="ce-mock-form">
-              ${API_TRIO.map(
-                (t) => `
+              ${trioList
+                .map(
+                  (t) => `
                 <button type="button" class="ce-mock-field ${t.id === focus.id ? "active" : ""}" data-trio="${t.id}">
                   <div class="ce-mock-field-head">
                     <strong>${esc(t.label)}</strong>
@@ -1001,7 +1475,8 @@ window.ConceptExtended = (() => {
                   <div class="ce-mock-input-preview">${esc(t.sample)}</div>
                 </button>
               `
-              ).join("")}
+                )
+                .join("")}
             </div>
           </div>
 
@@ -1012,7 +1487,7 @@ window.ConceptExtended = (() => {
                 <h3 class="panel-title">${esc(focus.meaning)}</h3>
               </div>
             </div>
-            <div class="ce-gd-callout analogy" style="margin-bottom:10px;">
+            <div class="ce-gd-callout analogy" style="margin-bottom:12px;">
               <div class="ce-mini-label">生活类比</div>
               <p>${esc(focus.analogy)}</p>
             </div>
@@ -1020,105 +1495,112 @@ window.ConceptExtended = (() => {
               <div class="ce-mini-label">核心知识点</div>
               <p>${esc(focus.detail)}</p>
             </div>
-            <div class="ce-step-nav">
-              <button type="button" class="btn btn-ghost btn-sm" data-goto-step="1">← 上一步</button>
-              <button type="button" class="btn btn-primary btn-sm" data-goto-step="3">下一步：填到哪里去 →</button>
-            </div>
           </div>
         </div>
       `;
     }
 
     if (state.apiStep === 3) {
+      const canConfigInApp = prov.id === "deepseek" || prov.isSimulated;
+      const appCardAction = prov.isSimulated
+        ? `<button type="button" id="ceStartSimPracticeBtn" class="btn btn-primary btn-sm" style="margin-top:auto;">免密钥前往「做实训」→</button>`
+        : prov.supportedInApp
+        ? `<button type="button" id="ceOpenSettingsQuickBtn" class="btn btn-primary btn-sm" style="margin-top:auto;">查看本页「设置」状态 →</button>`
+        : `<div class="sub-hint" style="margin-top:auto;color:#995400;font-weight:600;">仅教学示例：当前实训台暂不支持直接接入「${esc(prov.name)}」，请先使用离线模拟体验或返回第 1 步切换平台。</div>`;
+
       return `
+        <div class="ce-info-banner">
+          当前所选平台：<strong>${esc(prov.name)}</strong>（Base URL：<code>${esc(prov.baseUrl)}</code>）。不同平台须使用各自的兼容地址与密钥，切勿混填。
+        </div>
         <div class="panel ce-ext-panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">03 · 三类常见使用场景，对号入座填入配置</h3>
-              <p class="panel-sub">学会一次 OpenAI 兼容配置逻辑，各类官方智能体客户端、IDE 与自建项目都能举一反三</p>
+              <h3 class="panel-title">03 · 拿到配置三件套后，分别填到哪里？</h3>
+              <p class="panel-sub">按你的常见使用方式对号入座，三类常见场景一目了然</p>
             </div>
           </div>
           <div class="ce-trio-grid">
-            <div class="ce-place-card highlight">
-              <span class="badge badge-blue">场景 A · 本实训平台</span>
-              <h4>右上角「设置」一键启用实机模式</h4>
-              <p>点击本页右上角「设置」→ 粘贴你的 DeepSeek API Key → 点击保存并测试连通性，马上体验真实大模型多步推理。</p>
-              <button type="button" id="ceOpenSettingsQuickBtn" class="btn btn-primary btn-sm" style="margin-top:auto;">一键打开本页「设置」→</button>
+            <div class="ce-place-card">
+              <span class="badge ${canConfigInApp ? "badge-blue" : "ce-badge-warn"}">场景 A · 本实训平台</span>
+              <h4>${prov.isSimulated ? "免注册离线模拟直接开练" : prov.supportedInApp ? "查看运行状态（本地部署可自配）" : `${esc(prov.name)} 暂不支持直连本实训台`}</h4>
+              <p>${
+                prov.isSimulated
+                  ? "本系统默认提供离线仿真模式与 8 个本地沙盒工具，不需填写任何个人 API Key 即可体验完整实训、客观验收与能力画像。"
+                  : prov.supportedInApp
+                  ? "本系统后端目前支持对接 DeepSeek 兼容接口。公开 HTTP 演示站仅展示服务状态、不收集游客私人密钥；本地自部署时可在 .env 或管理设置中配置。"
+                  : `当前实训台后端尚未接入「${esc(prov.name)}」直连通道，此处仅演示其通用 OpenAI 兼容配置结构，不会引导错误填写。`
+              }</p>
+              ${appCardAction}
             </div>
             <div class="ce-place-card">
-              <span class="badge badge-soft">场景 B · 官方 Agent 运行基座</span>
-              <h4>以 DeepSeek Harness 为例</h4>
-              <p>打开 DeepSeek Harness（桌面端或 Web UI）→ 进入「Settings → Models」→ 在 DeepSeek 配置栏粘贴你的 API Key → 点击「Apply」即时生效（无需重启），即可自动拉取最新的 DeepSeek-V4 Pro / V4.1 Flash 并开启可视化轨迹追踪。</p>
+              <span class="badge badge-soft">场景 B · 桌面客户端 / 通用运行基座</span>
+              <h4>${esc(prov.clientExampleTitle)}</h4>
+              <p>${esc(prov.clientExampleBody)}</p>
             </div>
             <div class="ce-place-card">
-              <span class="badge badge-soft">场景 C · 自己写代码 / IDE</span>
-              <h4>项目根目录 .env 环境变量</h4>
-              <p>在后端项目里新建 <code>.env</code> 写入 <code>DEEPSEEK_API_KEY=你的密钥</code>，并把 <code>.env</code> 加入 <code>.gitignore</code>，由服务端读取、绝不暴露给浏览器前端。</p>
+              <span class="badge badge-soft">场景 C · 自己写代码 / IDE（.env）</span>
+              <h4>项目根目录环境变量文件</h4>
+              <p>在本机后端项目新建 <code>.env</code> 写入 <code>API_KEY=DEMO_KEY_ONLY</code>（实际使用时替换成自己的密钥）与 <code>BASE_URL=${esc(prov.baseUrl)}</code>，并将 <code>.env</code> 加入 <code>.gitignore</code>，由后端代码读取，前端页面绝不直接放密钥。</p>
             </div>
-          </div>
-          <div class="ce-step-nav">
-            <button type="button" class="btn btn-ghost btn-sm" data-goto-step="2">← 上一步</button>
-            <button type="button" class="btn btn-primary btn-sm" data-goto-step="4">下一步：安全与防超支红线 →</button>
           </div>
         </div>
       `;
     }
 
-    // Step 4: Safety visual comparison
+    // Step 4: Clean Safety & Budget Visual Comparison (No quizzes)
     return `
       <div class="panel ce-ext-panel">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">04 · 安全与防超支可视化红线对照</h3>
-            <p class="panel-sub">管好 API Key 就是管好钱包——牢记左边的正确做法，坚决避开右边的常见雷区</p>
+            <h3 class="panel-title">04 · 安全与防超支红线对照</h3>
+            <p class="panel-sub">API 密钥相当于你的电子银行卡，记住下面四条推荐做法和四条危险红线就够了</p>
           </div>
         </div>
         <div class="ce-vs-grid">
           <div class="ce-vs-col good">
             <h4>✓ 推荐工程做法</h4>
             <ul>
-              <li><strong>存进服务端 .env 或本地设置：</strong>密钥只在受控后端读取，前端页面永不回显完整明文。</li>
-              <li><strong>开通月度限额与余额预警：</strong>拿到 Key 先设每月上限（如 20 元），防脚本死循环刷爆账单。</li>
-              <li><strong>发现异常立刻吊销重建：</strong>后台点删除旧 Key、10 秒换新，止损成本几乎为零。</li>
-              <li><strong>分层选用模型：</strong>日常简单任务用轻量快模型，复杂难题再切旗舰/推理模型。</li>
+              <li><strong>存进本机服务端 .env：</strong>密钥只在受控后端读取，前端页面不回显完整明文，公开 HTTP 站点不填写私人密钥。</li>
+              <li><strong>开通月度限额与余额预警：</strong>创建密钥后第一时间在平台后台配置预算告警与消费上限，降低脚本循环触发异常扣费的风险。</li>
+              <li><strong>发现异常立即吊销并轮换：</strong>怀疑泄露时尽快在控制台停用旧密钥、换发新密钥并核查账单明细。</li>
+              <li><strong>按任务分层选模型：</strong>高频基础任务优先轻量模型，复杂逻辑再切高阶模型，按输入输出 Token 估算成本。</li>
             </ul>
           </div>
           <div class="ce-vs-col bad">
-            <h4>✕ 绝对禁止的危险操作</h4>
+            <h4>✕ 应避免的危险操作</h4>
             <ul>
-              <li><strong>把 Key 直接写进网页 JS / HTML：</strong>任何人按 F12 打开开发者工具就能偷走你的密钥。</li>
-              <li><strong>提交到 GitHub 公开仓库：</strong>公开仓库几分钟内就会被全网自动化爬虫扫走盗刷。</li>
-              <li><strong>截图发聊天群或社交媒体：</strong>哪怕只露出一半也存在风险，截图前务必打码遮挡。</li>
-              <li><strong>往不明第三方网页贴自己的 Key：</strong>不明中转站可能直接截留你的密钥与敏感对话数据。</li>
+              <li><strong>把密钥直接写进网页 JS / HTML：</strong>任何人打开浏览器开发者工具就能直接读取你的凭证。</li>
+              <li><strong>提交到 GitHub 公开仓库：</strong>公开仓库中的明文密钥可能很快被自动化扫描工具发现并盗用。</li>
+              <li><strong>截图发聊天群或公开文档：</strong>即使是部分明文片段也应打码遮盖，避免社工或信息拼凑风险。</li>
+              <li><strong>往来源不明的网页粘贴密钥：</strong>第三方非官方中转站可能记录你的密钥与提交内容。</li>
             </ul>
           </div>
-        </div>
-        <div class="ce-step-nav">
-          <button type="button" class="btn btn-ghost btn-sm" data-goto-step="3">← 上一步</button>
-          <button type="button" class="btn btn-soft btn-sm" data-goto-step="1">回到第 1 步复习</button>
         </div>
       </div>
     `;
   }
 
   function renderApiGuide(container) {
+    state.apiReadSteps.add(state.apiStep);
+    _saveApiStore();
+
     container.innerHTML = `
       <div class="ce-guide-stack">
         <div class="panel ce-ext-panel ce-api-flow-panel">
           <div class="ce-svg-wrap" id="ceApiFlowWrap">
             ${_renderApiFlowSvg()}
           </div>
-          <div class="ce-mobile-pills ce-api-mob-steps">
+          <div class="ce-api-compact-steps" id="ceApiCompactSteps" role="tablist" aria-label="API 配置四步导航">
             ${[
-              [1, "1. 申请 Key"],
-              [2, "2. 配置三件套"],
-              [3, "3. 填到哪里"],
-              [4, "4. 安全红线"],
+              [1, "1. 选平台"],
+              [2, "2. 三件套"],
+              [3, "3. 填哪里"],
+              [4, "4. 保安全"],
             ]
-              .map(
-                ([num, lbl]) =>
-                  `<button type="button" class="ce-mob-pill ${state.apiStep === num ? "active" : ""}" data-api-step="${num}">${lbl}</button>`
-              )
+              .map(([num, lbl]) => {
+                const act = state.apiStep === num;
+                return `<button type="button" class="ce-api-step-pill ${act ? "active" : ""}" data-api-step="${num}" role="tab" aria-selected="${act}">${lbl}</button>`;
+              })
               .join("")}
           </div>
         </div>
@@ -1129,11 +1611,19 @@ window.ConceptExtended = (() => {
       </div>
     `;
 
+    // Keep active step pill centered on mobile
+    const actPill = container.querySelector(`#ceApiCompactSteps [data-api-step="${state.apiStep}"]`);
+    if (actPill && typeof actPill.scrollIntoView === "function") {
+      actPill.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
+    }
+
     container.querySelectorAll("[data-api-step], [data-goto-step]").forEach((el) => {
       el.onclick = () => {
         const next = Number(el.dataset.apiStep || el.dataset.gotoStep);
         if (next >= 1 && next <= 4) {
           state.apiStep = next;
+          state.apiReadSteps.add(next);
+          _saveApiStore();
           renderApiGuide(container);
         }
       };
@@ -1153,17 +1643,34 @@ window.ConceptExtended = (() => {
       };
     });
 
+    // Copy single verified public field
+    container.querySelectorAll("[data-copy-val]").forEach((btn) => {
+      btn.onclick = async () => {
+        const txt = btn.dataset.copyVal;
+        try {
+          await navigator.clipboard.writeText(txt);
+          btn.textContent = "已复制 ✓";
+          setTimeout(() => { btn.textContent = "复制"; }, 1400);
+        } catch {
+          btn.textContent = "请手动复制";
+        }
+      };
+    });
+
     const quickSettings = container.querySelector("#ceOpenSettingsQuickBtn");
     if (quickSettings) {
-      quickSettings.onclick = () => {
-        const btn = document.getElementById("settingsBtn");
-        if (btn) btn.click();
-      };
+      quickSettings.onclick = () => document.getElementById("settingsBtn")?.click();
     }
+
+    const goPractice = () => {
+      window.AppNav?.openPractice?.() || document.querySelector('[data-quick-course="course_practice"]')?.click();
+    };
+    container.querySelector("#ceStartSimPracticeBtn")?.addEventListener("click", goPractice);
+    container.querySelector("#ceApiFinishGoPractice")?.addEventListener("click", goPractice);
   }
 
   // =========================================================================
-  // 8. Render 3: 国内外生态（一行一厂全宽大卡片 + 最新模型与命名解析 + 结构化速查表）
+  // 8. Render 3: 国内外生态（一行一厂全宽大卡片 + 最新模型与命名解析 + 官网直达入口）
   // =========================================================================
   function _renderLinkPills(links) {
     if (!links || !links.length) return "";
@@ -1228,7 +1735,6 @@ window.ConceptExtended = (() => {
           <div class="ce-camp-section">
             <div class="ce-camp-header">
               <h3>国产主流大模型、官方 Agent 平台与知名软件</h3>
-              <span class="sub-hint">一行一厂全景梳理 · 国内直连、中文语境契合度高、API 性价比领先</span>
             </div>
             <div class="ce-vendor-stack">
               ${DOMESTIC_VENDORS.map((v) => _renderVendorRowCard(v, "国产阵营", false)).join("")}
@@ -1250,7 +1756,14 @@ window.ConceptExtended = (() => {
   }
 
   return {
-    GLOSSARY_COUNT: GLOSSARY_ITEMS.length,
+    GLOSSARY_COUNT: ALL_GLOSSARY_ITEMS.length,
+    setApiStep(step) {
+      if (step >= 1 && step <= 4) {
+        state.apiStep = step;
+        state.apiReadSteps.add(step);
+        _saveApiStore();
+      }
+    },
     renderGlossary,
     renderApiGuide,
     renderEcosystem,

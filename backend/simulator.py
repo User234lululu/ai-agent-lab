@@ -384,7 +384,7 @@ def run_case_offline(
                 "type": "thought",
                 "title": "第 1 步提示词解析（离线仿真）",
                 "content": (
-                    f"已完成五要素静态解析（结构分 {struct['score']}/100："
+                    f"已完成四要素静态解析（结构分 {struct['score']}/100："
                     + "、".join(item["label"] for item in struct["items"] if item["ok"])
                     + ("）" if any(item["ok"] for item in struct["items"]) else "暂未识别出明确结构要素）")
                 ),

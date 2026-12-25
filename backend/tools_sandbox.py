@@ -183,10 +183,10 @@ TOOLS_CATALOG: Dict[str, Dict[str, Any]] = {
     },
     "search_campus_rules": {
         "name": "search_campus_rules",
-        "label": "校规知识库检索",
+        "label": "校规知识库检索（教学模拟）",
         "category": "知识检索",
         "risk": "safe",
-        "description": "检索学校官方规章制度（缓考、奖学金、学术诚信、转专业、图书馆借阅），返回精确条款编号与原文。",
+        "description": "检索实训平台内置的教学模拟校规知识库（示例条款 R-101~R-105，非真实高校现行校规），返回精确条款编号与原文。",
         "parameters": {
             "type": "object",
             "properties": {

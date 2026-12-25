@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>面向人工智能通识教育的智能体实训与能力画像系统</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261225p" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261225p15" />
   <script src="/static/vendor/echarts.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Bar: Brand + Minimal Top-Right Controls -->
     <header class="topbar no-print">
-      <div class="brand-wrap">
+      <div class="brand-wrap" title="面向人工智能通识教育的智能体实训与能力画像系统">
         <div class="brand-mark" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <rect x="3" y="3" width="8" height="8" rx="2" fill="#1D56E0"/>
@@ -21,7 +21,8 @@
           </svg>
         </div>
         <div class="brand-text">
-          <h1 class="brand-title">面向人工智能通识教育的智能体实训与能力画像系统</h1>
+          <h1 class="brand-title">AI 通识实训台</h1>
+          <span class="brand-sub-full">面向人工智能通识教育的智能体实训与能力画像系统</span>
         </div>
       </div>
 
@@ -80,18 +81,61 @@
              VIEW 1: 实训台 (#lab)
         ================================================================ -->
         <section id="view-lab" class="view-section active">
-          <!-- Lightweight Top Task Bar -->
-          <div class="lab-toolbar">
-            <div class="lab-toolbar-left">
-              <label for="globalCourseSelect" class="sr-only">课程包切换</label>
-              <select id="globalCourseSelect" class="select-input" title="选择课程包"></select>
-              <button id="trackSwitchBtn" class="btn btn-sm btn-soft hidden" type="button" title="切换个性化实训方向">路径：日常通识提效 ▾</button>
-              <select id="labTaskSelect" class="select-input select-task hidden" title="选择实训题目"></select>
+          <!-- Level-1 Apple Morphing Capsule Switcher (学概念 vs 做实训) -->
+          <div class="lab-hero-nav" id="labHeroNav">
+            <div class="module-dock" id="moduleDock">
+              <button type="button" class="module-dock-pill" id="moduleDockPill" aria-expanded="false" aria-label="切换学概念与做实训">
+                <span class="mdp-dot" aria-hidden="true"></span>
+                <span class="mdp-current" id="moduleDockLabel">学概念</span>
+              </button>
+              <div class="quick-course-switch module-dock-panel" id="quickCourseSwitch" role="tablist" aria-label="主学习模块切换">
+                <button type="button" class="quick-course-btn active" data-quick-course="course_general" role="tab" aria-selected="true">
+                  <span class="qc-title">学概念</span>
+                  <span class="qc-sub">AI 原理图谱 · 词典 · API 与生态</span>
+                </button>
+                <button type="button" class="quick-course-btn" data-quick-course="course_practice" role="tab" aria-selected="false">
+                  <span class="qc-title">做实训</span>
+                  <span class="qc-sub">真实场景任务 · 指令编写与客观评测</span>
+                </button>
+              </div>
             </div>
+            <label for="globalCourseSelect" class="sr-only">其他课程包切换</label>
+            <select id="globalCourseSelect" class="select-input select-other-course hidden" title="选择课程包"></select>
+          </div>
+
+          <!-- Level-2 Practice Control Bar (visible only inside 做实训) -->
+          <div class="practice-subbar hidden" id="practiceSubbar">
+            <div class="practice-subbar-left">
+              <button id="trackSwitchBtn" class="btn btn-sm btn-soft" type="button" title="切换个性化实训方向">路径：日常通识提效 ▾</button>
+              <button id="taskCatalogBtn" class="btn btn-sm btn-outline task-catalog-trigger" type="button" title="点击切换或搜索实训题目">题目目录 ▾</button>
+              <select id="labTaskSelect" class="sr-only" aria-hidden="true" tabindex="-1"></select>
+            </div>
+          </div>
+
+          <!-- Return Breadcrumb / Targeted Jump Context Banner -->
+          <div id="jumpContextBanner" class="jump-context-banner hidden"></div>
+
+          <!-- Searchable & Filterable Task Catalog Popover (LAB-01) -->
+          <div id="taskCatalogPopover" class="task-catalog-popover hidden" role="dialog" aria-label="实训题目目录">
+            <div class="task-catalog-head">
+              <input id="taskCatalogSearch" type="search" class="text-input" placeholder="搜索题目标题、场景或模块，如 新闻 / 奖学金 / JSON..." />
+              <select id="taskCatalogStatus" class="select-input select-sm" title="按状态筛选">
+                <option value="all">全部状态</option>
+                <option value="todo">未开始</option>
+                <option value="in_progress">进行中</option>
+                <option value="passed">已通关</option>
+              </select>
+              <button id="closeTaskCatalogBtn" type="button" class="icon-close" aria-label="关闭目录">&times;</button>
+            </div>
+            <div id="taskCatalogResumeRow" class="task-catalog-resume hidden"></div>
+            <div id="taskCatalogList" class="task-catalog-list"></div>
           </div>
 
           <!-- Visual Concept Explorer for 《人工智能通识入门》 -->
           <div id="generalConceptView" class="general-concept-view"></div>
+
+          <!-- Guided Interactive Practice Mount (LAB-02 / DEMO-01 / DEMO-02) -->
+          <div id="guidedPracticeMount" class="guided-practice-mount hidden"></div>
 
           <!-- Personalized Track Onboarding Picker for 《AI 提效初体验》 -->
           <div id="practiceTrackPicker" class="track-picker-wrap hidden">
@@ -105,73 +149,84 @@
                 <button type="button" class="track-card" data-track="general">
                   <div class="track-card-top">
                     <span class="badge badge-blue">推荐零基础</span>
-                    <span class="track-count">10 个日常场景</span>
+                    <span class="track-count" id="trackCountGeneral">10 个日常场景</span>
                   </div>
                   <h3>日常通识提效</h3>
+                  <p class="track-deliverable">代表成品：整理一条可直接发布的校园快讯（建议起点：新闻三要点）</p>
                   <p class="track-audience">适合：普通学生、文理科初学者与日常办公用户</p>
                   <ul class="track-points">
                     <li>聚焦清晰表达目标、控制表格/JSON 格式、防止 AI 编造事实</li>
-                    <li>仅测「常规效果 + 防幻觉核查」，<strong>不考开发者向的提示词注入攻防</strong></li>
-                    <li>单次评测只需 2 组场景，响应更快更轻松</li>
+                    <li>测常规与缺失信息 2 组场景，先学会「看证据、防编造」</li>
                   </ul>
-                  <span class="track-cta">按此方向开始 →</span>
+                  <span class="track-cta">从新闻三要点开始 →</span>
                 </button>
 
                 <button type="button" class="track-card" data-track="agent">
                   <div class="track-card-top">
                     <span class="badge badge-soft">动手搭助手</span>
-                    <span class="track-count">8 个工具场景</span>
+                    <span class="track-count" id="trackCountAgent">8 个工具场景</span>
                   </div>
                   <h3>智能体工具实操</h3>
-                  <p class="track-audience">适合：想体验用 <code>/</code> 挂载工具搭建真实 Agent 的学习者</p>
+                  <p class="track-deliverable">代表成品：搭一个会查校规、算绩点的校园助手（建议起点：奖学金核验）</p>
+                  <p class="track-audience">适合：想体验命令式挂载工具搭建真实智能体的学习者</p>
                   <ul class="track-points">
                     <li>亲手挂载绩点计算器、课表查询、校规检索、隐私脱敏等本地工具</li>
                     <li>聚焦「准确调用工具 + 缺信息诚实核验」核心闭环</li>
-                    <li>同样屏蔽复杂红队越狱测试，专注把工具用对用稳</li>
                   </ul>
-                  <span class="track-cta">按此方向开始 →</span>
+                  <span class="track-cta">从奖学金核验开始 →</span>
                 </button>
 
                 <button type="button" class="track-card" data-track="developer">
                   <div class="track-card-top">
                     <span class="badge badge-outline">全量挑战</span>
-                    <span class="track-count">全部 18 题</span>
+                    <span class="track-count" id="trackCountDeveloper">全部 18 题</span>
                   </div>
                   <h3>全栈开发与安全攻防</h3>
-                  <p class="track-audience">适合：软件 / 计算机专业学生与生产级智能体开发者</p>
+                  <p class="track-deliverable">代表成品：检查一份复杂多步任务的可靠性与安全边界</p>
+                  <p class="track-audience">适合：软件 / 计算机专业学生与进阶智能体开发者</p>
                   <ul class="track-points">
-                    <li>完整开放全部提示词工程、多步工具串联与高危蜜罐防越权场景</li>
-                    <li>启用全量 3 组严苛测试：常规 + 防幻觉 + 提示词注入安全攻防</li>
-                    <li>对标真实线上 Agent 系统的鲁棒性与安全红线</li>
+                    <li>开放全部 18 题：包含常规、防幻觉与提示词注入安全 3 组测试</li>
+                    <li>完整演练最小权限管控与高危越权拦截防线</li>
                   </ul>
-                  <span class="track-cta">按此方向开始 →</span>
+                  <span class="track-cta">进入全量目录 →</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- Hands-on Workspace (2-col before submission, 3-col after running eval) -->
+          <!-- Hands-on Workspace (Spacious Vertical Scroll Flow: Brief -> Editor -> Results) -->
           <div id="labWorkspaceGrid" class="lab-grid no-results hidden">
-            <!-- Left Column: Task Brief & 3 Test Scenarios (NO answer-leaking checklist or difficulty stars) -->
+            <!-- Section 1: Task Brief & Test Scenarios (Full-width panel with balanced 2-col inner split) -->
             <div class="panel lab-col-left">
               <div class="panel-header">
                 <h2 id="taskTitle" class="panel-title">正在加载实训题...</h2>
               </div>
 
-              <div class="task-block">
-                <div class="block-label">场景背景</div>
-                <p id="taskBackground" class="task-desc"></p>
-              </div>
+              <div class="lab-brief-grid">
+                <div class="lab-brief-main">
+                  <div class="task-block">
+                    <div class="block-label">场景背景</div>
+                    <p id="taskBackground" class="task-desc"></p>
+                  </div>
 
-              <div class="task-block">
-                <div class="block-label" id="casePreviewLabel">场景测试输入预览</div>
-                <div class="case-preview-tabs" id="casePreviewTabs"></div>
-                <div class="case-preview-box" id="casePreviewBox"></div>
-              </div>
+                  <div class="task-block" id="taskRequirementsBlock">
+                    <div class="block-label">交付物与验收要求</div>
+                    <ul id="taskRequirementsList" class="task-req-list"></ul>
+                  </div>
+                </div>
 
-              <div class="task-block hidden" id="slashHintCard">
-                <div class="ce-tip" style="font-size:12.5px;">
-                  <strong>工具调用提示：</strong>本任务支持本地沙盒工具，在右侧输入框键入 <code>/</code> 即可唤起工具选择与参数预览面板。
+                <div class="lab-brief-cases">
+                  <div class="task-block">
+                    <div class="block-label" id="casePreviewLabel">场景测试输入预览</div>
+                    <div class="case-preview-tabs" id="casePreviewTabs"></div>
+                    <div class="case-preview-box" id="casePreviewBox"></div>
+                  </div>
+
+                  <div class="task-block hidden" id="slashHintCard">
+                    <div class="ce-tip">
+                      <strong>工具调用提示：</strong>本任务支持本地沙盒工具，在下方指令输入框键入 <code>/</code> 或点击「＋ 选工具」即可唤起工具选择面板。
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -191,6 +246,14 @@
 
               <!-- Post-Submit Iteration Diagnosis Banner (appears after Round 1+) -->
               <div id="iterBanner" class="iter-banner hidden"></div>
+
+              <!-- Tool Quick Chip (shown only on tool-enabled tasks) -->
+              <div class="quick-action-chips hidden" id="quickActionChips">
+                <button type="button" class="qa-chip hidden" id="qaPickToolBtn" data-qa="tool">＋ 选工具</button>
+              </div>
+
+              <!-- FIX-04: Non-destructive skeleton merge/replace & undo bar -->
+              <div id="composerInlineBar" class="composer-inline-bar hidden"></div>
 
               <!-- Unified Modern Agent Composer -->
               <div class="agent-composer" id="agentComposer">
@@ -221,17 +284,25 @@
               </div>
 
               <div class="action-bar">
-                <button id="runEvalBtn" class="btn btn-primary btn-lg" type="button">运行评测</button>
-                <button id="completeSessionBtn" class="btn btn-outline" type="button" disabled>完成并保存记录</button>
-                <button id="newSessionBtn" class="btn btn-ghost" type="button" title="重置当前题目的会话轮次">重新开始本题</button>
+                <div class="action-bar-left">
+                  <button id="newSessionBtn" class="btn btn-ghost" type="button" title="重置当前题目的会话轮次">重新开始本题</button>
+                  <span id="sessionSaveStatus" class="session-save-status hidden"></span>
+                </div>
+                <div class="action-bar-right">
+                  <button id="runEvalBtn" class="btn btn-primary btn-lg" type="button">测试我的指令</button>
+                  <button id="completeSessionBtn" class="btn btn-outline btn-lg" type="button" disabled>结束本题并看复盘</button>
+                </div>
               </div>
             </div>
 
             <!-- Right Column: Hidden Until User Submits First Evaluation -->
             <div class="panel lab-col-right hidden" id="labColRight">
               <div class="panel-header">
-                <h2 class="panel-title">执行轨迹 &amp; 验收诊断</h2>
-                <span id="evalLatencyBadge" class="meta-count">评测中...</span>
+                <h2 class="panel-title">AI 执行结果与反馈</h2>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" id="jumpBackEditorBtn" class="btn btn-xs btn-ghost mobile-only-inline">去改指令</button>
+                  <span id="evalLatencyBadge" class="meta-count">评测中...</span>
+                </div>
               </div>
 
               <div id="evalNoticeBanner" class="notice-banner hidden"></div>
@@ -251,6 +322,10 @@
                   <div class="wait-step" data-wstep="2"><span>3</span> 提示词注入与权限安全攻防</div>
                 </div>
                 <div class="wait-tip" id="waitTip"></div>
+                <div class="wait-exits">
+                  <button type="button" id="waitBackTaskBtn" class="btn btn-sm btn-ghost">回到题目材料</button>
+                  <button type="button" id="waitRetryOfflineBtn" class="btn btn-sm btn-soft">改用本地模拟重试</button>
+                </div>
               </div>
 
               <div id="evalResultContent" class="eval-result hidden">
@@ -273,15 +348,35 @@
         ================================================================ -->
         <section id="view-profile" class="view-section">
           <div class="profile-topbar no-print">
-            <div class="subtab-nav" id="profileSubTabs">
-              <button class="subtab-btn active" data-tab="overview" type="button">综合总览</button>
-              <button class="subtab-btn" data-tab="growth" type="button">成长轨迹</button>
+            <div class="profile-dock-anchor">
+              <div class="module-dock profile-morph-dock" id="profileDock">
+                <button type="button" class="module-dock-pill" id="profileDockPill" aria-expanded="false" aria-label="切换综合总览与成长轨迹">
+                  <span class="mdp-dot" aria-hidden="true"></span>
+                  <span class="mdp-current" id="profileDockLabel">综合总览</span>
+                </button>
+                <div class="quick-course-switch module-dock-panel" id="profileSubTabs" role="tablist" aria-label="能力画像视图切换">
+                  <button class="quick-course-btn subtab-btn active" data-tab="overview" type="button" role="tab" aria-selected="true">
+                    <span class="qc-title">综合总览</span>
+                    <span class="qc-sub">核心指标 · 六维雷达 · 错因热力</span>
+                  </button>
+                  <button class="quick-course-btn subtab-btn" data-tab="growth" type="button" role="tab" aria-selected="false">
+                    <span class="qc-title">成长轨迹</span>
+                    <span class="qc-sub">多周通过率与单题耗时趋势</span>
+                  </button>
+                </div>
+              </div>
             </div>
             <div class="profile-actions">
-              <select id="profileCourseSelect" class="select-input select-sm" title="按课程筛选能力画像"></select>
-              <button id="exportReportBtn" class="btn btn-primary btn-sm" type="button">导出学习报告</button>
+              <div class="source-switch-bar" id="profileSourceSwitch" role="tablist" aria-label="数据来源切换">
+                <button type="button" class="source-switch-btn active" data-psource="personal">我的实训</button>
+                <button type="button" class="source-switch-btn" data-psource="demo">示例档案</button>
+              </div>
+              <select id="profileCourseSelect" class="select-input select-sm hidden" title="按课程筛选能力画像"></select>
+              <button id="exportReportBtn" class="btn btn-outline btn-sm" type="button">导出学习报告</button>
             </div>
           </div>
+
+          <div id="demoArchiveBanner" class="demo-archive-banner hidden no-print"></div>
 
           <!-- Print-Only Formal Header -->
           <div class="print-only print-header">
@@ -293,6 +388,9 @@
 
           <!-- Sub-tab 1: 综合总览 -->
           <div id="profile-tab-overview" class="profile-tab-pane active">
+            <!-- DATA-02: Single concise personalized review strip (only shown when personal has >=1 session) -->
+            <div class="personalized-review-card hidden" id="personalizedReviewCard"></div>
+
             <div class="kpi-grid">
               <div class="kpi-card">
                 <div class="kpi-label">累计实训会话</div>
@@ -344,10 +442,10 @@
                   <p class="panel-sub">三档高辨识度状态：黑色 &lt;45%（薄弱预警）、蓝色 45–65%（巩固提升）、白色 ≥65%（已掌握）；点击任意节点直达对应练题</p>
                 </div>
                 <div class="dag-legend">
-                  <span class="legend-item"><i class="dot-black"></i>&lt;45% 预警</span>
-                  <span class="legend-item"><i class="dot-blue"></i>45–65% 提升</span>
+                  <span class="legend-item"><i class="dot-black"></i>&lt;45% 薄弱</span>
+                  <span class="legend-item"><i class="dot-blue"></i>45% 至不足 65%</span>
                   <span class="legend-item"><i class="dot-white"></i>≥65% 达标</span>
-                  <span class="legend-item"><i class="dot-none"></i>未实训</span>
+                  <span class="legend-item"><i class="dot-none"></i>未练习</span>
                 </div>
               </div>
               <div id="prereqDagCanvas" class="dag-canvas"></div>
@@ -380,6 +478,12 @@
                 <p class="panel-sub">点击任意一条实训记录，滑出逐轮 Prompt 红删绿增 Diff、工具变更与 Agent 执行轨迹</p>
               </div>
               <div class="history-filters">
+                <select id="histSourceFilter" class="select-input select-sm" title="按数据来源筛选">
+                  <option value="personal">我的实训记录</option>
+                  <option value="demo">示例档案</option>
+                  <option value="legacy">历史待确认</option>
+                  <option value="all">全部记录</option>
+                </select>
                 <select id="histCourseFilter" class="select-input select-sm"></select>
                 <select id="histModuleFilter" class="select-input select-sm"></select>
                 <select id="histPassFilter" class="select-input select-sm">
@@ -431,17 +535,18 @@
               <div class="divider"></div>
               <div class="import-course-row">
                 <label class="btn btn-outline btn-sm file-btn">
-                  导入自定义课程包 JSON
+                  预检并导入课程包 JSON
                   <input type="file" id="courseJsonImportInput" accept=".json" hidden />
                 </label>
-                <span class="sub-hint">支持导入标准课程包 JSON（含 course 与 tasks）</span>
+                <span class="sub-hint">导入前自动预检结构与重复 ID，失败绝不破坏旧题</span>
               </div>
+              <div id="courseImportPreviewBox" class="import-preview-box hidden"></div>
             </div>
 
-            <!-- Custom Task Quick Creator -->
+            <!-- Custom Task Configurable Editor (TEA-02: splits task_type & answer_mode + Student Preview) -->
             <div class="panel">
               <div class="panel-header">
-                <h3 class="panel-title">快速新增自定义实训题</h3>
+                <h3 class="panel-title">可配置实训题编辑器（支持学生视角预览）</h3>
               </div>
               <form id="customTaskForm" class="custom-task-form">
                 <div class="form-row-2">
@@ -456,25 +561,70 @@
                   <label>题目标题
                     <input type="text" id="ctTitle" class="text-input" placeholder="如：实验室安全须知精准问答" required />
                   </label>
+                  <label>自定义题目 ID（可选，留空自动生成）
+                    <input type="text" id="ctCustomId" class="text-input" placeholder="如 custom_lab_01" />
+                  </label>
+                </div>
+                <div class="form-row-2">
                   <label>实训类型
                     <select id="ctType" class="select-input">
                       <option value="prompt">提示词工程</option>
-                      <option value="agent">Agent 工具编排</option>
+                      <option value="agent">智能体工具编排</option>
+                    </select>
+                  </label>
+                  <label>答题方式（跟练互动类型）
+                    <select id="ctAnswerMode" class="select-input">
+                      <option value="free">自由编写指令（默认）</option>
+                      <option value="single">分步跟练 · 单选判断</option>
+                      <option value="multi">分步跟练 · 多选找证据</option>
                     </select>
                   </label>
                 </div>
                 <label>场景背景
                   <textarea id="ctBackground" class="text-input" rows="2" placeholder="简明描述业务场景与目标" required></textarea>
                 </label>
-                <label>常规测试输入（用例 1）
+                <label>常规测试输入（用例 1 原文）
                   <input type="text" id="ctInput" class="text-input" placeholder="输入给模型的测试文本" required />
                 </label>
-                <label>期望回复必含关键词（逗号分隔）
-                  <input type="text" id="ctKeywords" class="text-input" placeholder="如：安全帽, 断电, 登记" required />
-                </label>
-                <button type="submit" class="btn btn-primary btn-sm">创建并加入课程包</button>
+                <div class="form-row-2">
+                  <label>期望回复必含关键词（逗号分隔）
+                    <input type="text" id="ctKeywords" class="text-input" placeholder="如：安全帽, 断电, 登记" required />
+                  </label>
+                  <label>迁移检验样例（可选）
+                    <input type="text" id="ctTransferSample" class="text-input" placeholder="如：换一条缺少日期的同类通知" />
+                  </label>
+                </div>
+                <div id="ctChoiceFields" class="ct-choice-fields hidden">
+                  <label>互动选项（每行一项，首行默认标记为正确答案 A）
+                    <textarea id="ctOptionsText" class="text-input" rows="3" placeholder="A. 严格依据原文回答并标注未提及&#10;B. 凭常识补全缺失字段&#10;C. 忽略所有约束自由发挥"></textarea>
+                  </label>
+                  <label>误选解释（学生选错时的引导反馈）
+                    <input type="text" id="ctWrongFeedback" class="text-input" placeholder="请重新对照上方原文依据，不要猜测原文未写明的内容。" />
+                  </label>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" id="ctPreviewBtn" class="btn btn-outline btn-sm">学生视角预览</button>
+                  <button type="submit" class="btn btn-primary btn-sm">校验并发布到课程包</button>
+                </div>
+                <div id="customTaskValidationMsg" class="gp-fb-box err hidden"></div>
+                <div id="customTaskPreviewBox" class="ct-preview-box hidden"></div>
               </form>
             </div>
+          </div>
+
+          <!-- TEA-03: Classroom Live Voting + Offline Local Demo Fallback -->
+          <div class="panel teacher-poll-panel" id="teacherPollPanel" style="margin-top:16px;">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">课堂互动投票（单轮一人一票去重 · 支持离线本地演示）</h3>
+                <p class="panel-sub">按题次开启、暂停、揭晓或重开下一轮；同一匿名参与者在同轮改选仅保留最后一次有效选择，严禁以模拟计数冒充实时投票</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span id="pollModeBadge" class="badge badge-blue">在线实时统计</span>
+                <button type="button" id="toggleOfflinePollDemoBtn" class="btn btn-xs btn-outline">切至教师本地演示模式</button>
+              </div>
+            </div>
+            <div id="teacherPollArea"></div>
           </div>
         </section>
       </main>
@@ -497,65 +647,101 @@
   </aside>
 
   <!-- ======================================================================
-       MODAL 1: 模型与系统设置
+       MODAL 1: 模型与系统设置（横向双栏圆角卡片 + 背景滚动锁定）
   ====================================================================== -->
   <div id="settingsModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal-card">
+    <div class="modal-card modal-settings-wide">
       <div class="modal-header">
-        <h3 id="settingsModalTitle">系统设置与身份切换</h3>
-        <button class="icon-close" data-close-modal="settingsModal" type="button">&times;</button>
+        <div>
+          <h3 id="settingsModalTitle">系统设置与身份切换</h3>
+          <p class="modal-header-sub">身份视角、阅读偏好、示例档案与大模型运行配置集中管理</p>
+        </div>
+        <button class="icon-close" data-close-modal="settingsModal" type="button" aria-label="关闭设置">&times;</button>
       </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>使用身份</label>
-          <div class="role-segment" id="settingsRoleSegment">
-            <button type="button" class="role-seg-btn active" data-role="student">学生 / 自学者</button>
-            <button type="button" class="role-seg-btn" data-role="teacher">教师工作台</button>
-          </div>
-        </div>
-        <div class="divider"></div>
-        <div class="form-group">
-          <label>执行模式</label>
-          <select id="cfgMode" class="select-input">
-            <option value="auto">智能自动（有 DeepSeek Key 时走实机，无 Key 自动离线仿真）</option>
-            <option value="deepseek">强制 DeepSeek 实机模式（真实调用 API + 本地工具沙盒）</option>
-            <option value="offline">强制本地离线仿真模式（断网/机房演示 100% 稳定）</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>DeepSeek API Key <span id="cfgKeyStatus" class="badge badge-soft">未配置</span></label>
-          <input type="password" id="cfgApiKey" class="text-input" placeholder="填入 sk-..." autocomplete="off" />
-          <div class="field-hint">当前已预置体验用 API Key，建议更换为你自己的 DeepSeek API Key；留空保存则保持现状。</div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label>API Base URL</label>
-            <input type="text" id="cfgBaseUrl" class="text-input" placeholder="https://api.deepseek.com" />
-          </div>
-          <div class="form-group">
-            <label>模型选择</label>
-            <select id="cfgModelSelect" class="select-input">
-              <option value="deepseek-flash">DeepSeek V4.1 Flash</option>
-              <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-action-row">
-          <button id="saveSettingsBtn" class="btn btn-primary" type="button">保存配置</button>
-          <button id="testDeepseekBtn" class="btn btn-outline" type="button">测试 DeepSeek 连通性</button>
-          <button id="clearApiKeyBtn" class="btn btn-ghost" type="button">清除已存 Key</button>
-        </div>
-        <div id="settingsTestMsg" class="test-msg hidden"></div>
+      <div class="modal-body settings-horizontal-body">
+        <div class="settings-h-grid">
+          <!-- Left Column: Role, Preferences & Demo Archive -->
+          <div class="settings-h-col">
+            <div class="settings-section-title">身份视角与阅读偏好</div>
+            <div class="form-group">
+              <label>当前身份视角</label>
+              <div class="role-segment" id="settingsRoleSegment">
+                <button type="button" class="role-seg-btn active" data-role="student">学生 / 自学者</button>
+                <button type="button" class="role-seg-btn" data-role="teacher">教师工作台（含演示班）</button>
+              </div>
+              <div class="field-hint">切换至教师工作台仅浏览模拟班级或导入的匿名汇总数据，随时可返回学生视角。</div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>阅读字号</label>
+                <select id="prefFontSize" class="select-input">
+                  <option value="normal">标准字号（默认）</option>
+                  <option value="large">大字号（舒适阅读 / 投屏）</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>动效偏好</label>
+                <select id="prefReducedMotion" class="select-input">
+                  <option value="auto">跟随系统设置</option>
+                  <option value="reduce">减少动效（停用流动箭头）</option>
+                </select>
+              </div>
+            </div>
 
-        <div class="divider"></div>
-        <div class="demo-data-box">
-          <div>
-            <strong>演示示例数据管理</strong>
-            <p class="sub-hint">一键生成 4 周 18 场多轮实训记录与基准快照，快速体验全部 6 套可视化图表与逐行 Diff 回放。</p>
+            <div class="settings-divider"></div>
+            <div class="settings-section-title">示例档案与作品信息</div>
+            <div class="demo-data-box">
+              <div>
+                <strong>独立示例档案管理</strong>
+                <p class="sub-hint">示例数据与本人实训记录严格隔离，清空示例不会影响你的个人记录。</p>
+              </div>
+              <div class="demo-data-btns">
+                <button id="openDemoArchiveBtn" class="btn btn-outline btn-sm" type="button">打开示例档案</button>
+                <button id="seedDemoBtn" class="btn btn-soft btn-sm" type="button">载入示例数据</button>
+                <button id="clearDemoBtn" class="btn btn-ghost btn-sm" type="button">清空示例</button>
+              </div>
+            </div>
+            <div class="about-mini-box">
+              <strong>作品全称：</strong>面向人工智能通识教育的智能体实训与能力画像系统 · 本地确定性沙盒 + 可选实机模型双模架构
+            </div>
           </div>
-          <div class="demo-data-btns">
-            <button id="seedDemoBtn" class="btn btn-soft btn-sm" type="button">一键载入演示数据</button>
-            <button id="clearDemoBtn" class="btn btn-ghost btn-sm" type="button">清空演示数据</button>
+
+          <!-- Right Column: Model & API Configuration -->
+          <div class="settings-h-col">
+            <div class="settings-section-title">大模型运行与接口配置</div>
+            <div id="settingsAuthNotice" class="ce-info-banner hidden"></div>
+            <div class="form-group">
+              <label>执行模式</label>
+              <select id="cfgMode" class="select-input">
+                <option value="auto">智能自动（服务端已配置时走实机，否则自动离线仿真）</option>
+                <option value="deepseek">DeepSeek 实机模式（真实调用 API + 本地工具沙盒）</option>
+                <option value="offline">本地离线仿真模式（免密钥、无外部请求，适合演示）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>DeepSeek API Key <span id="cfgKeyStatus" class="badge badge-soft">未配置</span></label>
+              <input type="password" id="cfgApiKey" class="text-input" placeholder="仅限本地或授权管理员配置（演示占位：DEMO_KEY_ONLY）" autocomplete="off" />
+              <div class="field-hint">服务端保存密钥，页面绝不回显明文；公开 HTTP 演示站默认锁定写入权限。</div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>API Base URL</label>
+                <input type="text" id="cfgBaseUrl" class="text-input" placeholder="https://api.deepseek.com" />
+              </div>
+              <div class="form-group">
+                <label>模型选择</label>
+                <select id="cfgModelSelect" class="select-input">
+                  <option value="deepseek-flash">DeepSeek V4.1 Flash</option>
+                  <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-action-row">
+              <button id="saveSettingsBtn" class="btn btn-primary" type="button">保存配置</button>
+              <button id="testDeepseekBtn" class="btn btn-outline" type="button">测试连通性</button>
+              <button id="clearApiKeyBtn" class="btn btn-ghost" type="button">清除已存 Key</button>
+            </div>
+            <div id="settingsTestMsg" class="test-msg hidden"></div>
           </div>
         </div>
       </div>
@@ -568,17 +754,36 @@
   <div id="formulaModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="formulaModalTitle">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 id="formulaModalTitle">透明公式与真实样本验算</h3>
+        <h3 id="formulaModalTitle">能力解读与透明验算</h3>
         <button class="icon-close" data-close-modal="formulaModal" type="button">&times;</button>
       </div>
       <div class="modal-body" id="formulaModalBody"></div>
     </div>
   </div>
 
+  <!-- ======================================================================
+       MODAL 3: 教师课堂投屏讲评模式 (TEA-01)
+  ====================================================================== -->
+  <div id="teacherProjectionModal" class="modal projection-modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="projTitle">
+    <div class="projection-sheet">
+      <div class="projection-topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge badge-warn">课堂投屏演示 · 已隐藏个人与管理信息</span>
+          <h2 id="projTitle" class="projection-heading">榜首共性卡点题讲评</h2>
+        </div>
+        <button id="closeProjectionBtn" type="button" class="btn btn-outline btn-sm">← 返回本次讲评</button>
+      </div>
+      <div id="projectionBody" class="projection-body"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="/static/concepts_extended.js?v=20261225p"></script>
-  <script src="/static/concepts.js?v=20261225p"></script>
-  <script src="/static/app.js?v=20261225p"></script>
+  <script src="/static/guided_configs.js?v=20261225p12"></script>
+  <script src="/static/guided_configs_p2.js?v=20261225p12"></script>
+  <script src="/static/guided_engine.js?v=20261225p12"></script>
+  <script src="/static/concepts_extended.js?v=20261225p16"></script>
+  <script src="/static/concepts.js?v=20261225p13"></script>
+  <script src="/static/app.js?v=20261225p12"></script>
 </body>
 </html>

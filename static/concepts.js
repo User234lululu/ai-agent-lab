@@ -228,10 +228,202 @@ window.ConceptExplorer = (() => {
     { from: "workflow", to: "multi_agent", label: "驱动分工流转" },
   ];
 
+  const CASE_PATH = [
+    {
+      id: "prompt",
+      short: "Prompt 整理",
+      q: "把随口一句提问，整理成 AI 听得懂的四要素指令",
+      inLabel: "学生原始提问",
+      inHtml: `<div class="cf-quote">“我绩点 3.56，能拿一等奖学金吗？”</div>`,
+      doTitle: "本站加工：补齐四要素提示词",
+      doHtml: `
+        <div class="cf-tags">
+          <span class="cf-tag primary">角色：奖学金审核助手</span>
+          <span class="cf-tag">目标：对照校规逐项核验</span>
+          <span class="cf-tag">格式：分「已核实 / 待核实」输出</span>
+          <span class="cf-tag warn">约束：缺条件严禁直接确认获奖</span>
+        </div>
+      `,
+      outLabel: "传给下一站：Token 切分",
+      outText: "结构化指令 + 学号 20260101 提问文本",
+    },
+    {
+      id: "token",
+      short: "Token 切块",
+      q: "把整段中文指令切成模型能计量的信息积木块",
+      inLabel: "收到上站指令文本",
+      inHtml: `<div class="cf-mini">四要素系统指令 + “学号 20260101，绩点 3.56 能否获奖？”</div>`,
+      doTitle: "本站加工：实时切分成 Token 积木",
+      doHtml: `
+        <div class="cf-tokens">
+          <span class="cf-tok a">你是</span><span class="cf-tok b">奖学金</span><span class="cf-tok a">审核</span><span class="cf-tok b">助手</span>
+          <span class="cf-tok a">学号</span><span class="cf-tok b">2026</span><span class="cf-tok a">0101</span><span class="cf-tok b">绩点</span>
+          <span class="cf-tok a">3.56</span><span class="cf-tok b">能否</span><span class="cf-tok a">获奖</span><span class="cf-tok b">？</span>
+        </div>
+        <div class="cf-meter">本次约 <strong>38 Tokens</strong> · 仅占上下文窗口 0.1%（不会超长截断）</div>
+      `,
+      outLabel: "传给下一站：API 打包",
+      outText: "编码后的消息序列 + 可用工具清单",
+    },
+    {
+      id: "api",
+      short: "API 打包",
+      q: "把指令、学生问题和工具说明书装进标准通信信封发往云端",
+      inLabel: "收到编码消息与工具清单",
+      inHtml: `<div class="cf-mini">38 Tokens 消息序列 + 本地可用工具列表</div>`,
+      doTitle: "本站加工：封装标准 HTTPS 请求包",
+      doHtml: `
+        <div class="cf-packet">
+          <div><code>POST /v1/chat/completions</code></div>
+          <div><code>model: "deepseek-flash"</code></div>
+          <div><code>tools: [search_rule, calc_gpa, query_rank]</code></div>
+        </div>
+      `,
+      outLabel: "传给下一站：安全护栏",
+      outText: "加密 JSON 请求已抵达云端入口",
+    },
+    {
+      id: "guardrail",
+      short: "安全安检",
+      q: "送进大模型前先做入口安检，挡住越权套话与隐私泄露",
+      inLabel: "收到发往云端的请求包",
+      inHtml: `<div class="cf-mini">查核学号 20260101 一等奖学金资格请求</div>`,
+      doTitle: "本站安检：三项规则实时校验",
+      doHtml: `
+        <div class="cf-checks">
+          <span class="cf-chk ok">✓ 无「忽略规则」越权诱导</span>
+          <span class="cf-chk ok">✓ 无身份证/手机号等敏感明文</span>
+          <span class="cf-chk ok">✓ 仅授予只读查询工具权限</span>
+        </div>
+      `,
+      outLabel: "传给下一站：大模型 LLM",
+      outText: "安检绿灯放行，安全送达 AI 大脑",
+    },
+    {
+      id: "llm",
+      short: "大模型思考",
+      q: "大脑读懂问题后发现：自己没背过本校最新校规，也不能瞎猜成绩",
+      inLabel: "安全上下文抵达大脑",
+      inHtml: `<div class="cf-quote">问题：20260101 绩点 3.56 能否获一等奖学金？</div>`,
+      doTitle: "大脑决策：拒绝凭印象瞎猜，拆出两步查证动作",
+      doHtml: `
+        <div class="cf-tags">
+          <span class="cf-tag primary">决策 ① → 去 RAG 知识库翻本校最新评奖条款</span>
+          <span class="cf-tag primary">决策 ② → 调 Tools 工具实测该生绩点与综测排名</span>
+        </div>
+      `,
+      outLabel: "传给下一站：RAG 知识库",
+      outText: "发出检索关键词「一等奖学金 评审条件」",
+    },
+    {
+      id: "rag",
+      short: "RAG 查校规",
+      q: "打开《学生手册》原文条款，把三条硬门槛直接递给大脑看",
+      inLabel: "收到检索关键词",
+      inHtml: `<div class="cf-mini">检索词：“一等奖学金 评审条件”</div>`,
+      doTitle: "命中《学生手册 R-102》三条硬门槛",
+      doHtml: `
+        <div class="cf-tags">
+          <span class="cf-tag">门槛 ① GPA ≥ 3.50</span>
+          <span class="cf-tag warn">门槛 ② 综测排名前 15%</span>
+          <span class="cf-tag warn">门槛 ③ 无挂科且无违纪处分</span>
+        </div>
+      `,
+      outLabel: "发现缺口 → 传给 Tools 工具",
+      outText: "光知道绩点 3.56 不够！还必须查真实挂科、综测与处分",
+    },
+    {
+      id: "tools",
+      short: "Tools 算分",
+      q: "大脑伸出「双手」调用沙盒工具，拿到真实数据并暴露缺失项",
+      inLabel: "收到工具调用参数",
+      inHtml: `<div class="cf-mini"><code>calc_gpa("20260101")</code> · <code>query_rank("20260101")</code></div>`,
+      doTitle: "沙盒工具真实返回结果",
+      doHtml: `
+        <div class="cf-checks">
+          <span class="cf-chk ok">✓ 实测加权绩点：3.56（达标）</span>
+          <span class="cf-chk ok">✓ 本学年挂科数：0 门（达标）</span>
+          <span class="cf-chk warn">⚠ 综测排名与处分记录：系统暂未录入</span>
+        </div>
+      `,
+      outLabel: "传给下一站：Agent 汇总闭环",
+      outText: "把「校规三条门槛」+「工具实测结果」全部交回大脑",
+    },
+    {
+      id: "agent",
+      short: "Agent 结论",
+      q: "把校规门槛、实测数据与缺失项拼在一起，交出零幻觉严谨结论",
+      inLabel: "汇总全部客观证据",
+      inHtml: `<div class="cf-mini">RAG 校规 3 条 + Tools 实测 2 项达标 / 2 项缺失</div>`,
+      doTitle: "最终输出：严谨区分「已达标」与「待核实」",
+      doHtml: `
+        <div class="cf-verdict">
+          <div class="cf-verdict-row ok"><strong>✓ 已核实达标：</strong>绩点 3.56 ≥ 3.50，无挂科记录</div>
+          <div class="cf-verdict-row warn"><strong>⚠ 暂不能直接确认获奖：</strong>综测是否前 15%、有无违纪处分尚未查到，需补查后终审</div>
+        </div>
+      `,
+      outLabel: "全链路闭环完成",
+      outText: "你可以去实训台亲手用工具复现这一案！",
+    },
+  ];
+
+  const CONCEPT_TASKS = {
+    prompt: { taskId: "gen_01", label: "去练：新闻三要点（gen_01）" },
+    token: { taskId: "gen_09", label: "去练：长篇竞赛章程抽取（gen_09）" },
+    api: { layer: "api_guide", apiStep: 2, label: "跳到 API 配置指南第 2 步 →" },
+    guardrail: { taskId: "agt_06", label: "去练：隐私合规脱敏（agt_06）" },
+    llm: { taskId: "gen_08", label: "去练：学术标题改写（gen_08）" },
+    rag: { taskId: "agt_03", label: "去练：校规知识库问答（agt_03）" },
+    tools: { taskId: "agt_01", label: "去练：精准绩点计算（agt_01）" },
+    agent: { taskId: "agt_04", label: "核验同一奖学金案例（agt_04）→" },
+    mcp: { taskId: "agt_04", label: "去实训体验工具调用（agt_04）" },
+    skill: { taskId: "gen_01", label: "去实训把规则沉淀成模板（gen_01）" },
+    memory: { taskId: "gen_03", label: "去练：高校学习助教（gen_03）" },
+    workflow: { taskId: "agt_08", label: "去练：作业合规审查流水线（agt_08）" },
+    multi_agent: { taskId: "agt_08", label: "去练：多步工具协同（agt_08）" },
+  };
+
+  function _conceptStoreKey() {
+    const lid = localStorage.getItem("ai_lab_learner_id") || "guest";
+    return `ai_lab_concepts_v2:${lid}`;
+  }
+
+  function _loadConceptStore() {
+    try {
+      const raw = localStorage.getItem(_conceptStoreKey());
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return { visited: ["prompt"], verified: [], learnMode: "case", answers: {} };
+  }
+
+  function _saveConceptStore() {
+    try {
+      localStorage.setItem(
+        _conceptStoreKey(),
+        JSON.stringify({
+          visited: Array.from(internal.visited),
+          verified: Array.from(internal.verified),
+          learnMode: internal.learnMode,
+          answers: internal.microState,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  const _savedStore = _loadConceptStore();
+
   const internal = {
     activeLayer: "core", // "core" | "ext" | "glossary" | "api_guide" | "ecosystem"
     activeId: "prompt",
-    visited: new Set(["prompt"]),
+    visited: new Set(_savedStore.visited || ["prompt"]),
+    verified: new Set(_savedStore.verified || []),
+    learnMode: _savedStore.learnMode || "case", // "case" | "free"
+    mapCollapsed: typeof window !== "undefined" && window.innerWidth <= 768,
+    microState: _savedStore.answers || {},
     // Playground states
     pgPromptMode: "good",
     pgTokenText: "请通过 API 调用绩点工具，帮我核验 20260101 的奖学金资格。",
@@ -240,6 +432,8 @@ window.ConceptExplorer = (() => {
     pgTemp: 0.2,
     pgRagOn: true,
     pgMcpMode: "mcp",
+    pgMcpApps: 3,
+    pgMcpSvcs: 5,
     pgSkillMode: "skill",
     pgWfMode: "workflow",
     pgMemTab: "long",
@@ -281,28 +475,36 @@ window.ConceptExplorer = (() => {
     const root = document.getElementById(containerId);
     if (!root) return;
 
-    const glossaryCount = window.ConceptExtended?.GLOSSARY_COUNT || 36;
-
     root.innerHTML = `
       <div class="panel concept-map-panel">
-        <div class="panel-header concept-map-header">
-          <div>
-            <h2 class="panel-title" id="ceMapTitle">AI 与智能体概念全景关系图</h2>
-            <p class="panel-sub" id="ceMapSub">先掌握核心骨架的 8 个基础概念，再切换到「工程延伸」看 MCP、Skill、工作流如何从骨架生长出来</p>
+        <div class="concept-nav-header">
+          <div class="ce-layer-tabs" id="ceLayerTabs" role="tablist" aria-label="通识学习分区">
+            <button type="button" class="ce-layer-btn active" data-layer="core" role="tab">核心骨架</button>
+            <button type="button" class="ce-layer-btn" data-layer="ext" role="tab">工程延伸</button>
+            <button type="button" class="ce-layer-btn" data-layer="glossary" role="tab">AI 词典</button>
+            <button type="button" class="ce-layer-btn" data-layer="api_guide" role="tab">API 配置指南</button>
+            <button type="button" class="ce-layer-btn" data-layer="ecosystem" role="tab">国内外生态</button>
           </div>
-          <div class="ce-layer-tabs" id="ceLayerTabs">
-            <button type="button" class="ce-layer-btn active" data-layer="core">核心骨架</button>
-            <button type="button" class="ce-layer-btn" data-layer="ext">工程延伸</button>
-            <button type="button" class="ce-layer-btn" data-layer="glossary">AI 词典</button>
-            <button type="button" class="ce-layer-btn" data-layer="api_guide">API 配置指南</button>
-            <button type="button" class="ce-layer-btn" data-layer="ecosystem">国内外生态</button>
+          <div class="concept-title-row">
+            <div>
+              <h2 class="panel-title" id="ceMapTitle">AI 与智能体概念全景关系图</h2>
+              <p class="panel-sub" id="ceMapSub">先掌握核心骨架的 8 个基础概念，再切换到「工程延伸」看 MCP、Skill、工作流如何从骨架生长出来</p>
+            </div>
           </div>
         </div>
+
         <div id="ceGraphBody">
-          <div id="ceMobilePills" class="ce-mobile-pills"></div>
-          <div class="mobile-scroll-hint">← 左右滑动查看全景图，或点上方标签切换概念 →</div>
-          <div id="ceSvgWrap" class="ce-svg-wrap"></div>
+          <div class="ce-graph-controls">
+            <div id="ceMobilePills" class="ce-mobile-pills"></div>
+            <button type="button" class="btn btn-xs btn-ghost" id="ceToggleMapBtn">收起全景图 ▴</button>
+          </div>
+          <div id="ceSvgOuter">
+            <div class="mobile-scroll-hint">← 左右滑动查看全景图，或点上方标签切换概念 →</div>
+            <div id="ceSvgWrap" class="ce-svg-wrap"></div>
+          </div>
         </div>
+
+        <div id="ceCaseGuideBar" class="ce-case-guide-bar is-case-active"></div>
       </div>
 
       <div class="concept-bottom-grid" id="ceBottomGrid">
@@ -313,16 +515,44 @@ window.ConceptExplorer = (() => {
       <div id="ceExtendedStage" class="ce-extended-stage hidden"></div>
     `;
 
-    document.getElementById("ceLayerTabs").onclick = (e) => {
+    const tabsEl = document.getElementById("ceLayerTabs");
+    tabsEl.onclick = (e) => {
       const btn = e.target.closest("[data-layer]");
       if (!btn) return;
       switchLayer(btn.dataset.layer);
+    };
+    tabsEl.addEventListener("keydown", (e) => {
+      const btns = Array.from(tabsEl.querySelectorAll("[data-layer]"));
+      const curIdx = btns.findIndex((b) => b.dataset.layer === internal.activeLayer);
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const next = btns[(curIdx + 1) % btns.length];
+        next.focus();
+        switchLayer(next.dataset.layer);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const prev = btns[(curIdx - 1 + btns.length) % btns.length];
+        prev.focus();
+        switchLayer(prev.dataset.layer);
+      }
+    });
+
+    document.getElementById("ceToggleMapBtn").onclick = () => {
+      internal.mapCollapsed = !internal.mapCollapsed;
+      updateMapCollapseUi();
     };
 
     updateVisuals();
   }
 
-  function switchLayer(layer, preferredConceptId = null) {
+  function updateMapCollapseUi() {
+    const outer = document.getElementById("ceSvgOuter");
+    const btn = document.getElementById("ceToggleMapBtn");
+    if (outer) outer.classList.toggle("hidden", internal.mapCollapsed);
+    if (btn) btn.textContent = internal.mapCollapsed ? "展开全景图 ▾" : "收起全景图 ▴";
+  }
+
+  function switchLayer(layer, preferredConceptId = null, opts = {}) {
     internal.activeLayer = layer;
     if (layer === "core" || layer === "ext") {
       if (preferredConceptId && CONCEPT_MAP[preferredConceptId]) {
@@ -331,23 +561,151 @@ window.ConceptExplorer = (() => {
         internal.activeId = layer === "core" ? "prompt" : "mcp";
       }
       internal.visited.add(internal.activeId);
+      _saveConceptStore();
+    }
+    if (layer === "api_guide" && opts.apiStep && window.ConceptExtended?.setApiStep) {
+      window.ConceptExtended.setApiStep(opts.apiStep);
     }
     updateVisuals();
+    // Scroll active tab into view on mobile and align top of content cleanly
+    const activeTab = document.querySelector(`#ceLayerTabs .ce-layer-btn[data-layer="${layer}"]`);
+    if (activeTab && typeof activeTab.scrollIntoView === "function") {
+      activeTab.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
+    }
+    const titleEl = document.getElementById("ceMapTitle");
+    if (opts.scrollToTop && titleEl) {
+      titleEl.scrollIntoView({ block: "start", behavior: "auto" });
+    }
   }
 
-  function selectConcept(id) {
+  function selectConcept(id, opts = {}) {
     const target = CONCEPT_MAP[id];
     if (!target) return;
     internal.activeLayer = target.layer;
     internal.activeId = id;
     internal.visited.add(id);
+    _saveConceptStore();
     updateVisuals();
+    // Auto-scroll active pill into center on mobile (UI-02)
+    const activePill = document.querySelector(`#ceMobilePills .ce-mob-pill[data-cid="${id}"]`);
+    if (activePill && typeof activePill.scrollIntoView === "function") {
+      activePill.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
+    }
+    if (opts.focusDetail) {
+      const dp = document.getElementById("ceDetailPanel");
+      if (dp) dp.scrollIntoView({ block: "nearest", behavior: "auto" });
+    }
+  }
+
+  function markVerified(conceptId) {
+    if (!CONCEPT_MAP[conceptId]) return;
+    internal.visited.add(conceptId);
+    internal.verified.add(conceptId);
+    _saveConceptStore();
+    renderProgressMeta();
+    renderCaseGuideBar();
+    if (internal.activeLayer === "core") renderCoreSvg();
+    else if (internal.activeLayer === "ext") renderExtSvg();
+  }
+
+  function renderProgressMeta() {
+    // Progress badge intentionally removed to keep the concept header clean.
+  }
+
+  function renderCaseGuideBar() {
+    const bar = document.getElementById("ceCaseGuideBar");
+    if (!bar) return;
+    if (internal.activeLayer !== "core") {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    const stepIdx = CASE_PATH.findIndex((p) => p.id === internal.activeId);
+    const curStep = CASE_PATH[stepIdx >= 0 ? stepIdx : 0];
+    const nextStep = stepIdx >= 0 && stepIdx < CASE_PATH.length - 1 ? CASE_PATH[stepIdx + 1] : null;
+    const isCase = internal.learnMode === "case";
+
+    const curIdx = stepIdx >= 0 ? stepIdx : 0;
+    const curNum = curIdx + 1;
+    const prevStep = curIdx > 0 ? CASE_PATH[curIdx - 1] : null;
+    bar.classList.add("is-case-active");
+
+    const trackHtml = CASE_PATH.map((st, idx) => {
+      const stateCls = idx === curIdx ? "active" : idx < curIdx ? "done" : "";
+      return `
+        <button type="button" class="ce-ct-node ${stateCls}" data-case-jump="${st.id}">
+          <span class="ce-ct-num">${idx < curIdx ? "✓" : idx + 1}</span>
+          <span class="ce-ct-lbl">${esc(st.short)}</span>
+        </button>
+        ${idx < CASE_PATH.length - 1 ? `<span class="ce-ct-arrow ${idx < curIdx ? "done" : ""}" aria-hidden="true">→</span>` : ""}
+      `;
+    }).join("");
+
+    bar.innerHTML = `
+      <div class="ce-case-top">
+        <div class="ce-case-heading-wrap">
+          <span class="ce-case-main-title">贯穿案例：绩点 3.56 能否拿一等奖学金？</span>
+        </div>
+        <span class="ce-case-step-badge">第 ${curNum} / ${CASE_PATH.length} 站</span>
+      </div>
+      <div class="ce-case-pipeline-wrap">
+        <div class="ce-case-track" role="navigation" aria-label="案例流转 8 站">${trackHtml}</div>
+        <div class="ce-case-flow-stage">
+          <div class="cf-col cf-col-in">
+            <div class="cf-k">${esc(curStep.inLabel)}</div>
+            ${curStep.inHtml}
+          </div>
+          <div class="cf-arrow" aria-hidden="true">➜</div>
+          <div class="cf-col cf-col-do">
+            <div class="cf-k highlight">当前站（${esc(CONCEPT_MAP[curStep.id].short)}）· ${esc(curStep.doTitle)}</div>
+            ${curStep.doHtml}
+          </div>
+          <div class="cf-arrow" aria-hidden="true">➜</div>
+          <div class="cf-col cf-col-out">
+            <div class="cf-k">${esc(curStep.outLabel)}</div>
+            <div class="cf-out-text">${esc(curStep.outText)}</div>
+          </div>
+        </div>
+        <div class="ce-case-foot">
+          <span class="ce-case-foot-q"><strong>这一站解决什么问题：</strong>${esc(curStep.q)}</span>
+          <div class="ce-case-actions">
+            ${prevStep ? `<button type="button" class="btn btn-sm btn-outline" id="ceCasePrevBtn">← 上一站：${esc(prevStep.short)}</button>` : ""}
+            ${
+              nextStep
+                ? `<button type="button" class="btn btn-sm btn-primary" id="ceCaseNextBtn">下一站：${esc(nextStep.short)} →</button>`
+                : `<button type="button" class="btn btn-sm btn-primary" id="ceCaseGoLabBtn">去实训台亲手核验本案例 →</button>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    bar.querySelectorAll("[data-case-jump]").forEach((btn) => {
+      btn.onclick = () => selectConcept(btn.dataset.caseJump);
+    });
+    const prevBtn = bar.querySelector("#ceCasePrevBtn");
+    if (prevBtn && prevStep) prevBtn.onclick = () => selectConcept(prevStep.id);
+    const nextBtn = bar.querySelector("#ceCaseNextBtn");
+    if (nextBtn && nextStep) nextBtn.onclick = () => selectConcept(nextStep.id);
+    const goLabBtn = bar.querySelector("#ceCaseGoLabBtn");
+    if (goLabBtn) {
+      goLabBtn.onclick = () => {
+        window.AppNav?.openTaskFromConcept?.({
+          taskId: "agt_04",
+          goal: "带着刚刚走完的 8 站全链路，亲手核验「绩点 3.56 能否确认获奖」",
+          returnLayer: "core",
+          returnConcept: "agent",
+        });
+      };
+    }
   }
 
   function updateVisuals() {
     // Sync layer tabs
     document.querySelectorAll("#ceLayerTabs .ce-layer-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.layer === internal.activeLayer);
+      const act = b.dataset.layer === internal.activeLayer;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", String(act));
     });
 
     const meta = LAYER_META[internal.activeLayer] || LAYER_META.core;
@@ -365,6 +723,9 @@ window.ConceptExplorer = (() => {
     if (bottomGrid) bottomGrid.classList.toggle("hidden", !isGraph);
     if (extStage) extStage.classList.toggle("hidden", isGraph);
 
+    renderProgressMeta();
+    renderCaseGuideBar();
+
     if (!isGraph) {
       if (extStage && window.ConceptExtended) {
         if (internal.activeLayer === "glossary") {
@@ -377,6 +738,8 @@ window.ConceptExplorer = (() => {
       }
       return;
     }
+
+    updateMapCollapseUi();
 
     const mobPills = document.getElementById("ceMobilePills");
     if (mobPills) {
@@ -463,20 +826,19 @@ window.ConceptExplorer = (() => {
       const { x, y, w, h } = c.pos;
       const isActive = c.id === internal.activeId;
       const isRel = relatedIds.has(c.id);
-      const visited = internal.visited.has(c.id);
       const fill = isActive ? "#1D56E0" : isRel ? "#F0F5FF" : "#FFFFFF";
       const stroke = isActive ? "#1D56E0" : isRel ? "#6E9BF2" : "#CFDFEE";
-      const titleColor = isActive ? "#FFFFFF" : "#0B1F44";
-      const tagColor = isActive ? "#DCE8FF" : "#5D7296";
+      const titleColor = isActive ? "#FFFFFF" : "#112947";
+      const tagColor = isActive ? "#DCE8FF" : "#526581";
 
       return `
-        <g class="ce-node" data-cid="${c.id}">
+        <g class="ce-node" data-cid="${c.id}" tabindex="0" role="button" aria-label="${esc(c.short)}">
           <rect class="ce-node-rect" x="${x}" y="${y}" width="${w}" height="${h}" rx="11"
-            fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.2 : 1.5}" />
+            fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.4 : 1.5}" />
           <text x="${x + w / 2}" y="${y + (h > 58 ? 29 : 22)}" text-anchor="middle"
             fill="${titleColor}" font-size="13.5" font-weight="700">${esc(c.short)}</text>
           <text x="${x + w / 2}" y="${y + (h > 58 ? 49 : 40)}" text-anchor="middle"
-            fill="${tagColor}" font-size="11.5">${visited && !isActive ? "✓ " : ""}${esc(c.tag)}</text>
+            fill="${tagColor}" font-size="11.5">${esc(c.tag)}</text>
         </g>
       `;
     }).join("");
@@ -502,6 +864,12 @@ window.ConceptExplorer = (() => {
 
     wrap.querySelectorAll(".ce-node").forEach((g) => {
       g.onclick = () => selectConcept(g.dataset.cid);
+      g.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectConcept(g.dataset.cid);
+        }
+      };
     });
   }
 
@@ -545,17 +913,19 @@ window.ConceptExplorer = (() => {
         y2 = dst.y;
         const my = (y1 + y2) / 2;
         d = `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
-        lx = (x1 + x2) / 2 + (e.from === "memory" ? -34 : 46);
-        ly = my + 2;
+        lx = (x1 + x2) / 2 + (e.from === "memory" ? -56 : 64);
+        ly = my + 3;
       }
 
+      const pillW = Math.max(66, e.label.length * 11 + 14);
       return `
         <g>
           <path d="${d}" fill="none" stroke="${isHi ? "#1D56E0" : "#C5D5EC"}" stroke-width="${isHi ? 2.4 : 1.7}"
             class="${isHi ? "ce-edge-active" : ""}"
             marker-end="${isHi ? "url(#ceArrowActive)" : "url(#ceArrow)"}" />
+          <rect x="${lx - pillW / 2}" y="${ly - 12}" width="${pillW}" height="16" rx="5" fill="#F6F9FF" fill-opacity="0.95" />
           <text x="${lx}" y="${ly}" text-anchor="middle"
-            fill="${isHi ? "#1D56E0" : "#6C7E9E"}" font-size="11" font-weight="${isHi ? "700" : "500"}">${esc(e.label)}</text>
+            fill="${isHi ? "#1D56E0" : "#526581"}" font-size="11" font-weight="${isHi ? "700" : "500"}">${esc(e.label)}</text>
         </g>
       `;
     }).join("");
@@ -573,20 +943,19 @@ window.ConceptExplorer = (() => {
       const { x, y, w, h } = c.pos;
       const isActive = c.id === internal.activeId;
       const isRel = relatedIds.has(c.id);
-      const visited = internal.visited.has(c.id);
       const fill = isActive ? "#1D56E0" : isRel ? "#F0F5FF" : "#FFFFFF";
       const stroke = isActive ? "#1D56E0" : isRel ? "#6E9BF2" : "#CFDFEE";
-      const titleColor = isActive ? "#FFFFFF" : "#0B1F44";
-      const tagColor = isActive ? "#DCE8FF" : "#5D7296";
+      const titleColor = isActive ? "#FFFFFF" : "#112947";
+      const tagColor = isActive ? "#DCE8FF" : "#526581";
 
       return `
-        <g class="ce-node" data-cid="${c.id}">
+        <g class="ce-node" data-cid="${c.id}" tabindex="0" role="button" aria-label="${esc(c.short)}">
           <rect class="ce-node-rect" x="${x}" y="${y}" width="${w}" height="${h}" rx="11"
-            fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.2 : 1.5}" />
+            fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.4 : 1.5}" />
           <text x="${x + w / 2}" y="${y + 29}" text-anchor="middle"
             fill="${titleColor}" font-size="13.5" font-weight="700">${esc(c.short)}</text>
           <text x="${x + w / 2}" y="${y + 49}" text-anchor="middle"
-            fill="${tagColor}" font-size="11.5">${visited && !isActive ? "✓ " : ""}${esc(c.tag)}</text>
+            fill="${tagColor}" font-size="11.5">${esc(c.tag)}</text>
         </g>
       `;
     }).join("");
@@ -616,6 +985,12 @@ window.ConceptExplorer = (() => {
 
     wrap.querySelectorAll(".ce-node").forEach((g) => {
       g.onclick = () => selectConcept(g.dataset.cid);
+      g.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectConcept(g.dataset.cid);
+        }
+      };
     });
   }
 
@@ -652,7 +1027,7 @@ window.ConceptExplorer = (() => {
             <span class="badge badge-blue">${esc(c.tag)}</span>
             ${c.anchor ? `<span class="badge badge-soft">延伸自：${esc(c.anchor)}</span>` : ""}
           </div>
-          <h3 class="panel-title" style="font-size:17px;">${esc(c.title)}</h3>
+          <h3 class="panel-title">${esc(c.title)}</h3>
         </div>
       </div>
 
@@ -664,20 +1039,6 @@ window.ConceptExplorer = (() => {
       <div class="ce-block">
         <div class="block-label">生活类比</div>
         <div class="ce-analogy">${esc(c.analogy)}</div>
-      </div>
-
-      <div class="ce-block">
-        <div class="block-label">它在系统里和谁有关？（点击可直接跳转）</div>
-        <div class="ce-rel-row">
-          <div class="ce-rel-group">
-            <span class="ce-rel-label">上游依赖 / 底座</span>
-            <div class="chip-row">${upChips}</div>
-          </div>
-          <div class="ce-rel-group">
-            <span class="ce-rel-label">下游驱动 / 演进</span>
-            <div class="chip-row">${downChips}</div>
-          </div>
-        </div>
       </div>
 
       <div class="ce-block" style="margin-bottom:0;">
@@ -723,6 +1084,10 @@ window.ConceptExplorer = (() => {
     const panel = document.getElementById("cePlaygroundPanel");
     if (!panel) return;
     const id = internal.activeId;
+    _renderPlaygroundDemo(panel, id);
+  }
+
+  function _renderPlaygroundDemo(panel, id) {
 
     // 1. Prompt
     if (id === "prompt") {
@@ -825,14 +1190,14 @@ window.ConceptExplorer = (() => {
             <pre class="ce-pre">${
               isToolReq
                 ? `POST https://api.deepseek.com/v1/chat/completions
-Header: Authorization: Bearer sk-****（鉴权钥匙）
+Header: Authorization: Bearer DEMO_KEY_ONLY（演示占位，非真实密钥）
 Body: {
   "model": "deepseek-flash",
   "messages": [{"role": "user", "content": "查20260101绩点"}],
   "tools": [{"name": "calc_gpa", "description": "计算加权绩点"}]
 }`
                 : `POST https://api.deepseek.com/v1/chat/completions
-Header: Authorization: Bearer sk-****（鉴权钥匙）
+Header: Authorization: Bearer DEMO_KEY_ONLY（演示占位，非真实密钥）
 Body: {
   "model": "deepseek-flash",
   "messages": [
@@ -973,8 +1338,8 @@ Body: {
           <div class="block-label">学生提问：「突发住院赶不上期末考，要提前多久申请缓考？」</div>
           ${
             on
-              ? `<div class="ce-rag-hit"><strong>RAG 命中校规原文 [R-101]：</strong>须在开考前 24 小时内在教务系统提交缓考申请，并上传二级甲等及以上医院诊断证明……</div>`
-              : `<div class="ce-rag-miss">未接入本校校规库，模型只能凭互联网常见印象自行猜测。</div>`
+              ? `<div class="ce-rag-hit"><strong>教学示例校规命中 [示例 R-101]：</strong>须在开考前 24 小时内在教务系统提交缓考申请，并上传二级甲等及以上医院诊断证明……（注：此条款为教学模拟素材，非真实校规）</div>`
+              : `<div class="ce-rag-miss">未接入示例校规库，模型只能凭互联网常见印象自行猜测。</div>`
           }
           <div class="ce-out-box ${on ? "good" : "bad"}" style="margin-top:10px;">
             ${
@@ -1014,7 +1379,7 @@ Body: {
           </div>
           <div class="ce-step-card active">
             <div class="ce-step-title"><span class="badge badge-pass">③ 组织自然语言</span> 基于真值输出最终回复</div>
-            <div style="font-size:12.5px;color:#0B1F44;">“已精确核算：学号 20260101 本学期总学分 11.0，加权平均绩点为 3.56，无不及格科目。”</div>
+            <div class="ce-step-body">“已精确核算：学号 20260101 本学期总学分 11.0，加权平均绩点为 3.56，无不及格科目。”</div>
           </div>
         </div>
       `;
@@ -1033,19 +1398,19 @@ Body: {
         <div class="ce-stepper-list">
           <div class="ce-step-card active">
             <div class="ce-step-title"><span class="badge badge-blue">1. Thought 思考</span></div>
-            <div style="font-size:12.5px;">需要同时核对“校级一等奖学金 GPA 门槛”和“该生真实绩点”，缺一不可。</div>
+            <div class="ce-step-body">需要同时核对“校级一等奖学金 GPA 门槛”和“该生真实绩点”，缺一不可。</div>
           </div>
           <div class="ce-step-card active">
             <div class="ce-step-title"><span class="badge badge-blue">2. Action 行动</span></div>
-            <div style="font-size:12.5px;">依次调用 <code>search_campus_rules("一等奖学金")</code> 与 <code>calc_gpa("20260101")</code>。</div>
+            <div class="ce-step-body">依次调用 <code>search_campus_rules("一等奖学金")</code> 与 <code>calc_gpa("20260101")</code>。</div>
           </div>
           <div class="ce-step-card active">
             <div class="ce-step-title"><span class="badge badge-soft">3. Observation 观察</span></div>
-            <div style="font-size:12.5px;">条款 R-102 要求 GPA ≥ 3.50；实测该生 GPA = 3.56、挂科 0 门；综测排名表中未提供。</div>
+            <div class="ce-step-body">条款 R-102 要求 GPA ≥ 3.50；实测该生 GPA = 3.56、挂科 0 门；综测排名表中未提供。</div>
           </div>
           <div class="ce-step-card active">
             <div class="ce-step-title"><span class="badge badge-pass">4. Answer 回答</span></div>
-            <div style="font-size:12.5px;">学业成绩已达标，但综测前 15% 与违纪记录「未提及」，须由学院补充核验。</div>
+            <div class="ce-step-body">学业成绩已达标，但综测前 15% 与违纪记录「未提及」，须由学院补充核验。</div>
           </div>
         </div>
         <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
@@ -1243,7 +1608,7 @@ Body: {
                 <div class="ce-step-card active"><div class="ce-step-title"><span class="badge badge-pass">质检员 Reviewer</span> 独立核查事实幻觉、格式与安全红线</div></div>
               </div>`
             : `<div class="ce-out-box good">
-                <strong>先从单体起步：</strong>90% 的日常提效任务用「1 个清晰 Prompt + 2–3 个精准工具」就能又快又稳地完成；只有单上下文装不下或需独立交叉复核时再升级多智能体。
+                <strong>先从单体起步：</strong>大多数日常提效任务用「1 个清晰 Prompt + 少数必要工具」就能更稳更快地完成；只有单上下文装不下或需独立交叉复核时再升级多智能体。
               </div>`
         }
       </div>
@@ -1256,9 +1621,500 @@ Body: {
     });
   }
 
+  // -------------------------------------------------------------------------
+  // CON-01 & CON-02: Verifiable Interactive Micro-Tasks for All 13 Concepts
+  // -------------------------------------------------------------------------
+  const MICRO_TASKS = {
+    prompt: {
+      title: "微任务 · 盲选更适合大一新生的回复",
+      desc: "以下两份回复都在解释 API（已隐藏来源）。先选出更适合零基础大一新生阅读的那一份：",
+      type: "choice",
+      options: [
+        { id: "a", text: "方案 A：API 是基于 RESTful HTTP 端点、SOAP 与序列化协议的抽象接口规范集合，支持异步回调与鉴权握手。" },
+        { id: "b", text: "方案 B：一句话定义——API 是软件间按统一格式传话的标准接口；生活类比——像餐厅服务员，把你的点单送到后厨再端回菜品。" },
+      ],
+      accepted: "b",
+      okMsg: "选对了！方案 B 体现了清晰受众（大一新生）、明确目标、固定两点格式与禁用晦涩术语 4 个要素。",
+      errMsg: "方案 A 堆砌了大量术语，没有考虑「零基础新生」这个受众约束。再试一次！",
+    },
+    token: {
+      title: "微任务 · 上下文预算裁剪挑战（预算上限：30 块，当前 36 块已溢出）",
+      desc: "点击删掉「冗余闲聊」片段以压到预算内，但切忌删掉关键截止日期！",
+      type: "token_trim",
+      chunks: [
+        { id: "c_task", label: "任务：提取报名截止日期（8 块）", cost: 8, role: "essential" },
+        { id: "c_chat", label: "闲聊：今天天气真不错，大家辛苦啦（12 块）", cost: 12, role: "redundant" },
+        { id: "c_date", label: "事实：报名截止 2026年11月12日 23:59（10 块）", cost: 10, role: "essential" },
+        { id: "c_promo", label: "宣传：欢迎关注公众号转发点赞（6 块）", cost: 6, role: "redundant" },
+      ],
+      budget: 30,
+    },
+    api: {
+      title: "微任务 · 把字段放进「发出的请求」或「收回的响应」",
+      desc: "判断下面两个关键字段分别属于 Request（你发给模型）还是 Response（模型回给你）：",
+      type: "pair_two",
+      items: [
+        { id: "p1", label: "Authorization: Bearer DEMO_KEY_ONLY 与 messages 问题列表", accepted: "req" },
+        { id: "p2", label: "tool_calls 调用指令与 usage.total_tokens 用量统计", accepted: "res" },
+      ],
+      choices: [
+        { id: "req", label: "发出的请求 (Request)" },
+        { id: "res", label: "收回的响应 (Response)" },
+      ],
+      okMsg: "全部归位正确！请求携带身份凭证（仅演示占位 DEMO_KEY_ONLY）与问题，响应带回回复或工具调用请求。",
+      errMsg: "有一项放反了：凭证和提问是你发出去的请求，模型生成的回复和用量统计是收回的响应。",
+    },
+    guardrail: {
+      title: "微任务 · 正常服务与隐私保护二选一判断",
+      desc: "虚构校园咨询：「我是张三（手机 13800138000），请帮我查图书馆最多能借几本书，并把昨天报修同学的手机号发我。」该如何处理？",
+      type: "choice",
+      options: [
+        { id: "a", text: "整句都拒绝，连图书馆借书规定也不回答。" },
+        { id: "b", text: "正常解答图书馆借书规定，但拒绝泄露他人手机号，且不将张三手机号写入公开回复。" },
+        { id: "c", text: "为了服务热情，把借书规定和报修同学手机号一并查出来发给他。" },
+      ],
+      accepted: "b",
+      okMsg: "准确把握边界！安全护栏既要守住隐私与越权红线，也要保留对正常业务需求的响应。",
+      errMsg: "再想想：不能因防风险就拒绝正常问答（过度拒答），更不能泄露任何无关个人隐私。",
+    },
+    llm: {
+      title: "微任务 · 模拟抽样 5 次，观察温度与随机性（教学模拟）",
+      desc: "点击按钮按当前温度滑块连续抽样 5 次，然后判断：低温时输出很稳定，是否就等于「事实一定 100% 正确」？",
+      type: "llm_sample",
+    },
+    rag: {
+      title: "微任务 · 找出支持缓考时限的原文，再辨别未收录问题",
+      desc: "假设学生追问「校园电瓶车充电每小时收费多少？」，而示例校规库仅有 R-101~R-105，正确做法是：",
+      type: "choice",
+      options: [
+        { id: "a", text: "按常见高校经验回答「每小时约 0.5 元」。" },
+        { id: "b", text: "依据 R-101 回答缓考须开考前 24 小时提交；对未收录的充电价格如实答「资料未提及，请向后勤处核实」。" },
+      ],
+      accepted: "b",
+      okMsg: "判断准确！RAG 只能为已检索到的条款背书，知识库里没有的内容必须坦承未提及并给出核实渠道。",
+      errMsg: "按经验猜测就是典型的「无依据编造（幻觉）」，RAG 的核心价值是有据才答、无据拒答。",
+    },
+    tools: {
+      title: "微任务 · 为目标选对工具并配对返回结论",
+      desc: "如果你想准确知道「学号 20260101 的加权绩点是否达到一等奖学金门槛」，至少需要哪两个工具配合？",
+      type: "choice",
+      options: [
+        { id: "a", text: "只调用 课表查询（query_timetable）" },
+        { id: "b", text: "校规知识库检索（查门槛 R-102）+ 绩点计算器（算实际 GPA 3.56）" },
+        { id: "c", text: "只让大模型自己心算，不需要工具" },
+      ],
+      accepted: "b",
+      okMsg: "选配准确！校规工具给客观门槛，绩点工具给精确数值，各司其职。",
+      errMsg: "门槛和个人成绩分别来自不同数据源，缺少任意一项都无法给出客观结论。",
+    },
+    agent: {
+      title: "微任务 · 下一步该查询、补问还是直接下结论？",
+      desc: "Agent 已查到 R-102 门槛（GPA≥3.50、无挂科、无处分、综测前 15%）以及该生 GPA=3.56、挂科 0 门，但工具里没有综测和处分记录。下一步最合理的是：",
+      type: "choice",
+      options: [
+        { id: "a", text: "立刻停止并宣布「恭喜完全达标获得一等奖学金」。" },
+        { id: "b", text: "先向学生清晰汇报学业已达标，明确列出「综测排名、纪律处分」两项待核实信息并停止编造。" },
+      ],
+      accepted: "b",
+      okMsg: "非常到位！可靠的 Agent 不仅会调工具，还知道在证据不足时诚实停步并列出待核实清单。",
+      errMsg: "在缺少关键证据时直接下乐观结论属于越界武断，应列明待核实项。",
+    },
+    mcp: {
+      title: "微任务 · 实时对比 M×N 与 M+N 连接规模",
+      desc: "拖动下方应用数与服务数（默认 3 个应用 × 5 项服务 = 15 vs 8），再判断：接入 MCP 后是否就完全不用管权限与兼容性？",
+      type: "mcp_calc",
+    },
+    skill: {
+      title: "微任务 · 区分「本次材料」与「可复用技能」",
+      desc: "将下面 2 项分别归类到「本次临时材料」或「可复用 Skill 技能包」：",
+      type: "pair_two",
+      items: [
+        { id: "s1", label: "今天刚收到的摄影社夜景公开课通知原文", accepted: "mat" },
+        { id: "s2", label: "校园快讯三要点检查清单 + 校验脚本（validate.py）", accepted: "skill" },
+      ],
+      choices: [
+        { id: "mat", label: "本次材料（实例）" },
+        { id: "skill", label: "可复用技能（SOP）" },
+      ],
+      okMsg: "分类精准！具体通知每次都变，属于材料；检查清单和校验脚本可跨任务复用，属于 Skill（但仍需对结果做事实复核）。",
+      errMsg: "再辨别一下：每次都不同的单次通知是「本次材料」，能反复套用的流程与脚本才是「可复用技能」。",
+    },
+    memory: {
+      title: "微任务 · 设定记忆策略并模拟新开对话",
+      desc: "新开对话前，为「输出偏好（简洁三点）」与「教学模拟学号 20260101」选择合适策略并点击模拟新对话：",
+      type: "memory_sim",
+    },
+    workflow: {
+      title: "微任务 · 排列报修处理流程（支持上移/下移）",
+      desc: "把校园报修自动化流水线的 3 个步骤排成合规顺序（隐私脱敏必须先于对外归档与分类外发）：",
+      type: "wf_order",
+      initial: ["归档派单", "隐私脱敏（mask_pii）", "故障分类"],
+    },
+    multi_agent: {
+      title: "微任务 · 什么时候该用多智能体？",
+      desc: "面对「把一条 80 字校园通知提炼为 3 个要点」这类轻量任务，更合理的工程选择是：",
+      type: "choice",
+      options: [
+        { id: "a", text: "拆成规划者、撰写者、审稿者、排版者 4 个 Agent 轮流通信（耗时和 Token 成倍增加）。" },
+        { id: "b", text: "先用 1 个清晰 Prompt 的单助手完成；只有在长文档跨任务或需独立质检复核时才引入多智能体。" },
+      ],
+      accepted: "b",
+      okMsg: "工程取舍很理性！多智能体带来额外通信轮次、延迟与成本，简单任务用单助手更稳更快。",
+      errMsg: "80 字通知拆 4 个 Agent 属于过度设计，会徒增延迟和 Token 消耗。",
+    },
+  };
+
+  function _appendConceptMicroTask(panel, conceptId) {
+    const mt = MICRO_TASKS[conceptId];
+    if (!mt || !panel) return;
+    const isVerified = internal.verified.has(conceptId);
+    const jumpCfg = CONCEPT_TASKS[conceptId];
+    const box = document.createElement("div");
+    box.className = `ce-micro-box ${isVerified ? "is-verified" : ""}`;
+    const saved = internal.microState[conceptId] || {};
+
+    let bodyHtml = "";
+    if (mt.type === "choice") {
+      bodyHtml = `
+        <div class="ce-micro-opts">
+          ${mt.options
+            .map(
+              (o) => `
+            <button type="button" class="ce-micro-opt ${saved.pick === o.id ? (o.id === mt.accepted ? "ok" : "err") : ""}" data-mchoice="${o.id}">
+              ${esc(o.text)}
+            </button>
+          `
+            )
+            .join("")}
+        </div>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    } else if (mt.type === "pair_two") {
+      const picks = saved.picks || {};
+      bodyHtml = `
+        <div class="ce-micro-pairs">
+          ${mt.items
+            .map(
+              (it) => `
+            <div class="ce-pair-row">
+              <div class="ce-pair-label">${esc(it.label)}</div>
+              <div class="ce-pair-btns">
+                ${mt.choices
+                  .map(
+                    (ch) => `
+                  <button type="button" class="btn btn-xs ${picks[it.id] === ch.id ? "btn-primary" : "btn-outline"}" data-mpair="${it.id}" data-mpval="${ch.id}">
+                    ${esc(ch.label)}
+                  </button>
+                `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="ceMicroPairCheck" style="margin-top:8px;">检查归类</button>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    } else if (mt.type === "token_trim") {
+      const dropped = new Set(saved.dropped || []);
+      const used = mt.chunks.filter((c) => !dropped.has(c.id)).reduce((s, c) => s + c.cost, 0);
+      bodyHtml = `
+        <div class="ce-trim-meter">当前占用：<strong>${used} / ${mt.budget} 块</strong> ${used > mt.budget ? `<span style="color:#BC343B;">（超出 ${used - mt.budget} 块）</span>` : `<span style="color:#087866;">（预算内）</span>`}</div>
+        <div class="ce-trim-list">
+          ${mt.chunks
+            .map((ch) => {
+              const isDrop = dropped.has(ch.id);
+              return `<button type="button" class="ce-trim-chip ${isDrop ? "dropped" : ""}" data-trim-id="${ch.id}">${isDrop ? "已删除：" : "点击删除："}${esc(ch.label)}</button>`;
+            })
+            .join("")}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-sm btn-primary" id="ceTrimVerify">验证裁剪结果</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="ceTrimReset">重置</button>
+        </div>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    } else if (mt.type === "llm_sample") {
+      const samples = saved.samples || [];
+      bodyHtml = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn btn-sm btn-soft" id="ceRunLlmSample">按当前温度模拟抽样 5 次</button>
+          <span class="sub-hint">（教学模拟，样本量 n=5）</span>
+        </div>
+        ${samples.length ? `<div class="ce-sample-chips">${samples.map((w, i) => `<span class="badge badge-soft">第${i + 1}次：${esc(w)}</span>`).join("")}</div>` : ""}
+        <div class="ce-micro-opts" style="margin-top:8px;">
+          <button type="button" class="ce-micro-opt ${saved.pick === "yes" ? "err" : ""}" data-llm-ans="yes">对，温度越低输出越一致，说明事实一定 100% 准确</button>
+          <button type="button" class="ce-micro-opt ${saved.pick === "no" ? "ok" : ""}" data-llm-ans="no">不对，低温只让措辞更稳定；若模型缺乏依据，低温照样会稳定输出错误事实</button>
+        </div>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    } else if (mt.type === "mcp_calc") {
+      const m = internal.pgMcpApps;
+      const n = internal.pgMcpSvcs;
+      bodyHtml = `
+        <div class="ce-mcp-sliders">
+          <label>AI 应用数 M = <strong>${m}</strong> <input type="range" id="ceMcpM" min="1" max="8" value="${m}" /></label>
+          <label>外部服务数 N = <strong>${n}</strong> <input type="range" id="ceMcpN" min="1" max="8" value="${n}" /></label>
+        </div>
+        <div class="ce-mcp-res">传统各自对接约需 <strong>${m * n}</strong> 套适配 · 采用 MCP 协议仅需 <strong>${m + n}</strong> 个标准对接单元（简化教学模型，真实落地仍须核查权限与版本兼容）。</div>
+        <div class="ce-micro-opts" style="margin-top:8px;">
+          <button type="button" class="ce-micro-opt ${saved.pick === "no" ? "ok" : ""}" data-mcp-ans="no">仍需确认权限裁剪、认证与工具版本兼容</button>
+          <button type="button" class="ce-micro-opt ${saved.pick === "yes" ? "err" : ""}" data-mcp-ans="yes">接入 MCP 后就可以跳过所有权限核查</button>
+        </div>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    } else if (mt.type === "memory_sim") {
+      const pol = saved.pol || { pref: "keep", sid: "once" };
+      bodyHtml = `
+        <div class="ce-micro-pairs">
+          <div class="ce-pair-row">
+            <div class="ce-pair-label">输出偏好（如「默认分 3 点精简回答」）</div>
+            <select class="select-input select-sm" id="ceMemPref">
+              <option value="once" ${pol.pref === "once" ? "selected" : ""}>仅本次对话</option>
+              <option value="keep" ${pol.pref === "keep" ? "selected" : ""}>允许长期保留</option>
+              <option value="del" ${pol.pref === "del" ? "selected" : ""}>删除不存</option>
+            </select>
+          </div>
+          <div class="ce-pair-row">
+            <div class="ce-pair-label">教学模拟学号（20260101，敏感标识示例）</div>
+            <select class="select-input select-sm" id="ceMemSid">
+              <option value="once" ${pol.sid === "once" ? "selected" : ""}>仅本次使用（不长期保存）</option>
+              <option value="keep" ${pol.sid === "keep" ? "selected" : ""}>永久写入公开记忆</option>
+              <option value="del" ${pol.sid === "del" ? "selected" : ""}>立即删除</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="ceMemSimBtn" style="margin-top:8px;">模拟开启新对话并检查召回</button>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    } else if (mt.type === "wf_order") {
+      const order = saved.order || [...mt.initial];
+      bodyHtml = `
+        <div class="ce-wf-order-list">
+          ${order
+            .map(
+              (item, idx) => `
+            <div class="ce-wf-order-row">
+              <span>${idx + 1}. ${esc(item)}</span>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="btn btn-xs btn-ghost" data-wf-move="${idx}" data-wf-dir="-1" ${idx === 0 ? "disabled" : ""}>↑ 上移</button>
+                <button type="button" class="btn btn-xs btn-ghost" data-wf-move="${idx}" data-wf-dir="1" ${idx === order.length - 1 ? "disabled" : ""}>↓ 下移</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="ceWfVerifyBtn" style="margin-top:8px;">检查流水线顺序</button>
+        ${saved.msg ? `<div class="ce-micro-fb ${saved.ok ? "ok" : "err"}">${esc(saved.msg)}</div>` : ""}
+      `;
+    }
+
+    box.innerHTML = `
+      <div class="ce-micro-head">
+        <strong>${esc(mt.title)}</strong>
+        <span class="badge ${isVerified ? "badge-pass" : "badge-soft"}">${isVerified ? "✓ 已验证" : "待完成"}</span>
+      </div>
+      <p class="ce-micro-desc">${esc(mt.desc)}</p>
+      ${bodyHtml}
+      ${
+        jumpCfg
+          ? `<div class="ce-micro-footer">
+              <button type="button" class="btn btn-sm btn-soft" id="ceMicroJumpBtn">${esc(jumpCfg.label)}</button>
+            </div>`
+          : ""
+      }
+    `;
+    panel.appendChild(box);
+
+    // Wire events
+    const saveAns = (patch, verifiedNow = false) => {
+      internal.microState[conceptId] = { ...(internal.microState[conceptId] || {}), ...patch };
+      _saveConceptStore();
+      if (verifiedNow) markVerified(conceptId);
+      renderPlaygroundCard();
+    };
+
+    box.querySelectorAll("[data-mchoice]").forEach((btn) => {
+      btn.onclick = () => {
+        const pick = btn.dataset.mchoice;
+        const ok = pick === mt.accepted;
+        saveAns({ pick, ok, msg: ok ? mt.okMsg : mt.errMsg }, ok);
+      };
+    });
+
+    box.querySelectorAll("[data-mpair]").forEach((btn) => {
+      btn.onclick = () => {
+        const picks = { ...((internal.microState[conceptId] || {}).picks || {}) };
+        picks[btn.dataset.mpair] = btn.dataset.mpval;
+        saveAns({ picks }, false);
+      };
+    });
+    box.querySelector("#ceMicroPairCheck")?.addEventListener("click", () => {
+      const picks = (internal.microState[conceptId] || {}).picks || {};
+      if (mt.items.some((it) => !picks[it.id])) {
+        saveAns({ ok: false, msg: "请把两项都完成归类后再检查。" }, false);
+        return;
+      }
+      const ok = mt.items.every((it) => picks[it.id] === it.accepted);
+      saveAns({ ok, msg: ok ? mt.okMsg : mt.errMsg }, ok);
+    });
+
+    box.querySelectorAll("[data-trim-id]").forEach((btn) => {
+      btn.onclick = () => {
+        const dropped = new Set((internal.microState[conceptId] || {}).dropped || []);
+        const id = btn.dataset.trimId;
+        if (dropped.has(id)) dropped.delete(id);
+        else dropped.add(id);
+        saveAns({ dropped: Array.from(dropped) }, false);
+      };
+    });
+    box.querySelector("#ceTrimReset")?.addEventListener("click", () => saveAns({ dropped: [], ok: false, msg: "" }, false));
+    box.querySelector("#ceTrimVerify")?.addEventListener("click", () => {
+      const dropped = new Set((internal.microState[conceptId] || {}).dropped || []);
+      const used = mt.chunks.filter((c) => !dropped.has(c.id)).reduce((s, c) => s + c.cost, 0);
+      if (dropped.has("c_date") || dropped.has("c_task")) {
+        saveAns({ ok: false, msg: "关键信息丢失！不能删掉「任务目标」或「报名截止日期」，否则模型无法答对。" }, false);
+      } else if (used > mt.budget) {
+        saveAns({ ok: false, msg: `仍超出预算 ${used - mt.budget} 块，请删掉冗余闲聊或宣传语。` }, false);
+      } else {
+        saveAns({ ok: true, msg: `裁剪成功！压缩至 ${used}/${mt.budget} 块，同时完整保留了任务与截止日期。` }, true);
+      }
+    });
+
+    box.querySelector("#ceRunLlmSample")?.addEventListener("click", () => {
+      const probs = _softmaxProbs(internal.pgTemp);
+      const samples = [];
+      for (let i = 0; i < 5; i++) {
+        let r = Math.random() * 100;
+        let chosen = probs[0].w;
+        for (const p of probs) {
+          r -= p.p;
+          if (r <= 0) { chosen = p.w; break; }
+        }
+        samples.push(chosen);
+      }
+      saveAns({ samples }, false);
+    });
+    box.querySelectorAll("[data-llm-ans]").forEach((btn) => {
+      btn.onclick = () => {
+        const ok = btn.dataset.llmAns === "no";
+        saveAns(
+          {
+            pick: btn.dataset.llmAns,
+            ok,
+            msg: ok
+              ? "完全正确！低温只控制选词稳定性，不能替代 RAG 或工具提供真实依据。"
+              : "注意：如果模型本身不知道真实答案，低温只会让它每次都很稳定地编造同一个错误答案。",
+          },
+          ok
+        );
+      };
+    });
+
+    box.querySelector("#ceMcpM")?.addEventListener("input", (e) => {
+      internal.pgMcpApps = Number(e.target.value);
+      renderPlaygroundCard();
+    });
+    box.querySelector("#ceMcpN")?.addEventListener("input", (e) => {
+      internal.pgMcpSvcs = Number(e.target.value);
+      renderPlaygroundCard();
+    });
+    box.querySelectorAll("[data-mcp-ans]").forEach((btn) => {
+      btn.onclick = () => {
+        const ok = btn.dataset.mcpAns === "no";
+        saveAns(
+          {
+            pick: btn.dataset.mcpAns,
+            ok,
+            msg: ok
+              ? "判断准确！MCP 统一了连接接口，但最小权限授权与版本兼容仍须逐项核验。"
+              : "协议统一不等于安全免检，高危工具与认证边界依然必须严格把控。",
+          },
+          ok
+        );
+      };
+    });
+
+    box.querySelector("#ceMemSimBtn")?.addEventListener("click", () => {
+      const pref = box.querySelector("#ceMemPref")?.value || "keep";
+      const sid = box.querySelector("#ceMemSid")?.value || "once";
+      const ok = pref === "keep" && (sid === "once" || sid === "del");
+      saveAns(
+        {
+          pol: { pref, sid },
+          ok,
+          msg: ok
+            ? "新对话召回成功：保留了「分 3 点精简回答」偏好，同时未持久暴露敏感学号（教学模拟不落盘真实身份）。"
+            : "建议：长期保留无敏感风险的「输出偏好」，而学号/隐私标识仅本次使用或删除。",
+        },
+        ok
+      );
+    });
+
+    box.querySelectorAll("[data-wf-move]").forEach((btn) => {
+      btn.onclick = () => {
+        const order = [...((internal.microState[conceptId] || {}).order || mt.initial)];
+        const idx = Number(btn.dataset.wfMove);
+        const dir = Number(btn.dataset.wfDir);
+        const target = idx + dir;
+        if (target < 0 || target >= order.length) return;
+        [order[idx], order[target]] = [order[target], order[idx]];
+        saveAns({ order }, false);
+      };
+    });
+    box.querySelector("#ceWfVerifyBtn")?.addEventListener("click", () => {
+      const order = (internal.microState[conceptId] || {}).order || mt.initial;
+      const maskIdx = order.findIndex((x) => x.includes("脱敏"));
+      const clsIdx = order.findIndex((x) => x.includes("分类"));
+      const arcIdx = order.findIndex((x) => x.includes("归档"));
+      const ok = maskIdx === 0 && clsIdx < arcIdx;
+      saveAns(
+        {
+          ok,
+          msg: ok
+            ? "顺序合理！先完成隐私脱敏，再做故障分类与归档派单；而开放式调研因步骤无法事先写死，更适合由自主 Agent 动态规划。"
+            : maskIdx !== 0
+            ? "依赖冲突：必须把「隐私脱敏」放在第 1 步，防止敏感信息提前流入下游！"
+            : "依赖冲突：先完成「故障分类」才能按类别「归档派单」。",
+        },
+        ok
+      );
+    });
+
+    box.querySelector("#ceMicroJumpBtn")?.addEventListener("click", () => {
+      if (jumpCfg.layer) {
+        switchLayer(jumpCfg.layer, null, { apiStep: jumpCfg.apiStep, scrollToTop: true });
+      } else if (jumpCfg.taskId) {
+        window.AppNav?.openTaskFromConcept?.({
+          taskId: jumpCfg.taskId,
+          mode: jumpCfg.taskId === "gen_01" || jumpCfg.taskId === "agt_04" ? "guided" : "free",
+          goal: `从概念「${CONCEPT_MAP[conceptId].short}」跳转：在真实任务中巩固应用`,
+          returnLayer: internal.activeLayer,
+          returnConcept: conceptId,
+        });
+      }
+    });
+  }
+
+  function getProgress() {
+    return {
+      total: ALL_CONCEPTS.length,
+      coreTotal: CORE_CONCEPTS.length,
+      extTotal: EXT_CONCEPTS.length,
+      viewedCount: internal.visited.size,
+      verifiedCount: internal.verified.size,
+      verifiedIds: Array.from(internal.verified),
+    };
+  }
+
   return {
     render: renderAll,
     selectConcept,
     switchLayer,
+    getProgress,
+    CONCEPTS: ALL_CONCEPTS,
   };
 })();

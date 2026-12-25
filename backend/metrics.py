@@ -75,34 +75,70 @@ def _fit_log_curve(points: List[Tuple[float, float]]) -> Dict[str, Any]:
     }
 
 
-def compute_profile_dashboard(course_id: str = "all") -> Dict[str, Any]:
-    """Compute complete data payload for all 3 tabs of the Capability Profile page."""
+def compute_profile_dashboard(
+    course_id: str = "all",
+    source: str = "personal",
+    owner_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Compute complete data payload for capability profile with strict source isolation (FIX-06)."""
+    norm_source = source if source in ("personal", "demo", "legacy", "all") else "personal"
     with get_conn() as conn:
+        course_clauses = ["s.total_rounds > 0"]
+        course_params: List[Any] = []
         if course_id and course_id != "all":
-            sessions = conn.execute(
-                """
-                SELECT s.*, t.title AS task_title, t.task_type, t.recommended_tools_json
-                FROM sessions s
-                JOIN tasks t ON t.id = s.task_id
-                WHERE s.course_id = ? AND s.total_rounds > 0
-                ORDER BY s.started_at ASC
-                """,
-                (course_id,),
-            ).fetchall()
+            course_clauses.append("s.course_id = ?")
+            course_params.append(course_id)
+        base_where = " AND ".join(course_clauses)
+
+        if owner_id:
+            personal_cnt = conn.execute(
+                f"SELECT COUNT(*) FROM sessions s WHERE {base_where} AND s.is_demo = 0 AND s.source = 'personal' AND s.owner_id = ?",
+                course_params + [owner_id],
+            ).fetchone()[0]
+        else:
+            personal_cnt = conn.execute(
+                f"SELECT COUNT(*) FROM sessions s WHERE {base_where} AND s.is_demo = 0 AND s.source = 'personal'",
+                course_params,
+            ).fetchone()[0]
+        demo_cnt = conn.execute(
+            f"SELECT COUNT(*) FROM sessions s WHERE {base_where} AND (s.is_demo = 1 OR s.source = 'demo')",
+            course_params,
+        ).fetchone()[0]
+        legacy_cnt = conn.execute(
+            f"SELECT COUNT(*) FROM sessions s WHERE {base_where} AND s.is_demo = 0 AND s.source = 'legacy'",
+            course_params,
+        ).fetchone()[0]
+
+        ses_clauses = list(course_clauses)
+        ses_params = list(course_params)
+        if norm_source == "personal":
+            ses_clauses.append("s.is_demo = 0 AND s.source = 'personal'")
+            if owner_id:
+                ses_clauses.append("s.owner_id = ?")
+                ses_params.append(owner_id)
+        elif norm_source == "demo":
+            ses_clauses.append("(s.is_demo = 1 OR s.source = 'demo')")
+        elif norm_source == "legacy":
+            ses_clauses.append("s.is_demo = 0 AND s.source = 'legacy'")
+
+        ses_where = " AND ".join(ses_clauses)
+        sessions = conn.execute(
+            f"""
+            SELECT s.*, t.title AS task_title, t.task_type, t.recommended_tools_json
+            FROM sessions s
+            JOIN tasks t ON t.id = s.task_id
+            WHERE {ses_where}
+            ORDER BY s.started_at ASC
+            """,
+            ses_params,
+        ).fetchall()
+
+        if course_id and course_id != "all":
             tasks_rows = conn.execute(
                 "SELECT id, title, module_id, course_id, task_type FROM tasks WHERE course_id = ? ORDER BY sort_order ASC",
                 (course_id,),
             ).fetchall()
         else:
-            sessions = conn.execute(
-                """
-                SELECT s.*, t.title AS task_title, t.task_type, t.recommended_tools_json
-                FROM sessions s
-                JOIN tasks t ON t.id = s.task_id
-                WHERE s.total_rounds > 0
-                ORDER BY s.started_at ASC
-                """
-            ).fetchall()
             tasks_rows = conn.execute(
                 "SELECT id, title, module_id, course_id, task_type FROM tasks ORDER BY course_id, sort_order ASC"
             ).fetchall()
@@ -270,7 +306,7 @@ def compute_profile_dashboard(course_id: str = "all") -> Dict[str, Any]:
                     if chk.get("passed"):
                         total_assertion_passed += 1
                     rule = chk.get("rule")
-                    if rule in ("json_schema", "markdown_table", "regex_match"):
+                    if rule in ("json_schema", "markdown_table", "regex_match", "required_headings"):
                         format_total += 1
                         if chk.get("passed"):
                             format_passed += 1
@@ -401,9 +437,9 @@ def compute_profile_dashboard(course_id: str = "all") -> Dict[str, Any]:
             "key": "structure_norm",
             "name": "结构规范度",
             "score": dim_structure,
-            "formula": "0.5 × 提示词五要素完整度 + 0.5 × JSON/表格格式断言合规率",
+            "formula": "0.5 × 提示词四要素完整度 + 0.5 × 格式/标题规则验收通过率",
             "samples": len(struct_scores),
-            "detail": f"五要素均分 {avg_struct:.1f}/100，格式断言通过 {format_passed}/{format_total}（{fmt_rate:.1f}%）",
+            "detail": f"四要素均分 {avg_struct:.1f}/100，格式规则通过 {format_passed}/{format_total}（{fmt_rate:.1f}%）",
         },
         {
             "key": "safety_anti_hallucination",
@@ -561,6 +597,7 @@ def compute_profile_dashboard(course_id: str = "all") -> Dict[str, Any]:
         "insufficient_samples": insufficient_samples,
         "kpis": {
             "total_sessions": total_sessions,
+            "total_rounds": sum(int(s["total_rounds"]) for s in sessions),
             "avg_duration_min": avg_duration_min,
             "avg_pass_rate": avg_pass_rate,
             "avg_score": avg_score,
@@ -588,6 +625,21 @@ def compute_profile_dashboard(course_id: str = "all") -> Dict[str, Any]:
         "growth": {
             "trend": growth_trend,
             "snapshots": snapshots_list,
+        },
+        "data_source": {
+            "mode": norm_source,
+            "label": {
+                "personal": "本人实训记录",
+                "demo": "示例档案（演示数据）",
+                "legacy": "历史记录（归属待确认）",
+                "all": "全部记录（含示例与历史）",
+            }[norm_source],
+            "counts": {
+                "personal": personal_cnt,
+                "demo": demo_cnt,
+                "legacy": legacy_cnt,
+                "total": personal_cnt + demo_cnt + legacy_cnt,
+            },
         },
     }
 

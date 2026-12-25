@@ -145,6 +145,27 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS classroom_polls (
+                id TEXT PRIMARY KEY,
+                question TEXT NOT NULL,
+                options_json TEXT NOT NULL,
+                correct_option_id TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'open',
+                round_no INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS classroom_votes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                poll_id TEXT NOT NULL,
+                round_no INTEGER NOT NULL DEFAULT 1,
+                voter_id TEXT NOT NULL,
+                option_id TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(poll_id, round_no, voter_id),
+                FOREIGN KEY (poll_id) REFERENCES classroom_polls(id) ON DELETE CASCADE
+            );
+
             CREATE INDEX IF NOT EXISTS idx_tasks_course ON tasks(course_id);
             CREATE INDEX IF NOT EXISTS idx_tasks_module ON tasks(module_id);
             CREATE INDEX IF NOT EXISTS idx_sessions_task ON sessions(task_id);
@@ -152,6 +173,28 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_rounds_session ON rounds(session_id);
             """
         )
+        # Idempotent additive schema migration (FIX-06 / ENG-01): preserves all historical rows
+        ses_cols = {r["name"] for r in conn.execute("PRAGMA table_info(sessions)").fetchall()}
+        if "owner_id" not in ses_cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'legacy_unattributed'")
+        if "source" not in ses_cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN source TEXT NOT NULL DEFAULT 'personal'")
+        if "rubric_version" not in ses_cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN rubric_version TEXT NOT NULL DEFAULT 'v1'")
+
+        rd_cols = {r["name"] for r in conn.execute("PRAGMA table_info(rounds)").fetchall()}
+        if "request_id" not in rd_cols:
+            conn.execute("ALTER TABLE rounds ADD COLUMN request_id TEXT NOT NULL DEFAULT ''")
+
+        # Normalize existing rows without guessing ownership by date or count
+        conn.execute(
+            "UPDATE sessions SET source = 'demo', owner_id = 'demo_archive' WHERE is_demo = 1 AND source != 'demo'"
+        )
+        conn.execute(
+            "UPDATE sessions SET source = 'legacy' WHERE is_demo = 0 AND owner_id = 'legacy_unattributed' AND source = 'personal'"
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_owner_source ON sessions(owner_id, source)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_rounds_request_id ON rounds(request_id)")
 
 
 def now_iso() -> str:
@@ -183,12 +226,8 @@ def get_runtime_settings(include_secret: bool = False) -> Dict[str, Any]:
     execution_mode = db_map.get("execution_mode", "auto")
 
     has_key = bool(api_key)
-    masked = ""
-    if has_key:
-        if len(api_key) >= 10:
-            masked = f"{api_key[:6]}...{api_key[-4:]}"
-        else:
-            masked = "***"
+    # SET-01 P0: Never return API key prefix/suffix fragments to the browser
+    masked = "已配置（密钥不回显）" if has_key else "未配置"
 
     active_mode = (
         "deepseek"
