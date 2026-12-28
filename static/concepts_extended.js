@@ -1587,9 +1587,12 @@ window.ConceptExtended = (() => {
     container.innerHTML = `
       <div class="ce-guide-stack">
         <div class="panel ce-ext-panel ce-api-flow-panel">
-          <div class="ce-svg-wrap" id="ceApiFlowWrap">
-            ${_renderApiFlowSvg()}
+          <div class="ce-api-flow-outer" id="ceApiFlowOuter">
+            <div class="ce-svg-wrap" id="ceApiFlowWrap">
+              ${_renderApiFlowSvg()}
+            </div>
           </div>
+          <div class="ce-api-flow-swipe-hint" id="ceApiFlowSwipeHint" aria-hidden="true">左右滑动查看 4 步流程图 · 当前第 ${state.apiStep} 步</div>
           <div class="ce-api-compact-steps" id="ceApiCompactSteps" role="tablist" aria-label="API 配置四步导航">
             ${[
               [1, "1. 选平台"],
@@ -1611,10 +1614,31 @@ window.ConceptExtended = (() => {
       </div>
     `;
 
-    // Keep active step pill centered on mobile
+    // Keep active step pill AND top 4-step SVG flowchart synchronized in view on mobile
     const actPill = container.querySelector(`#ceApiCompactSteps [data-api-step="${state.apiStep}"]`);
     if (actPill && typeof actPill.scrollIntoView === "function") {
       actPill.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
+    }
+    const flowWrap = container.querySelector("#ceApiFlowWrap");
+    const flowOuter = container.querySelector("#ceApiFlowOuter");
+    const flowHint = container.querySelector("#ceApiFlowSwipeHint");
+    const syncApiFlowScroll = () => {
+      if (!flowWrap || !flowOuter) return;
+      const maxS = Math.max(0, flowWrap.scrollWidth - flowWrap.clientWidth);
+      flowOuter.classList.toggle("has-left-fade", maxS > 4 && flowWrap.scrollLeft > 4);
+      flowOuter.classList.toggle("has-right-fade", maxS > 4 && flowWrap.scrollLeft < maxS - 4);
+      if (flowHint) flowHint.classList.toggle("is-visible", maxS > 4);
+    };
+    if (flowWrap) {
+      const maxS = Math.max(0, flowWrap.scrollWidth - flowWrap.clientWidth);
+      if (maxS > 4) {
+        // 4 steps sit evenly at 12%, 37%, 63%, 88% across the 912-wide flowchart
+        const fracMap = { 1: 0.0, 2: 0.34, 3: 0.68, 4: 1.0 };
+        const targetX = Math.round(maxS * (fracMap[state.apiStep] ?? 0));
+        flowWrap.scrollLeft = targetX;
+      }
+      syncApiFlowScroll();
+      flowWrap.addEventListener("scroll", syncApiFlowScroll, { passive: true });
     }
 
     container.querySelectorAll("[data-api-step], [data-goto-step]").forEach((el) => {
@@ -1682,15 +1706,18 @@ window.ConceptExtended = (() => {
       .join("")}</div>`;
   }
 
-  function _renderVendorRowCard(item, campBadge, isOverseas) {
+  function _renderVendorRowCard(item, campBadge, isOverseas, anchorId) {
     return `
-      <article class="ce-vendor-wide ${isOverseas ? "overseas" : "domestic"}">
+      <article class="ce-vendor-wide ${isOverseas ? "overseas" : "domestic"}" id="${esc(anchorId)}">
         <div class="ce-vw-top">
           <div class="ce-vw-brand">
             <h4 class="ce-vw-name">${esc(item.vendor)}</h4>
             <span class="ce-vw-tag">${esc(item.tag)}</span>
           </div>
-          <span class="badge ${isOverseas ? "badge-soft" : "badge-blue"}">${esc(campBadge)}</span>
+          <div class="ce-vw-top-right">
+            <button type="button" class="ce-eco-back-btn" data-eco-back="1" title="返回厂商索引">↑ 目录</button>
+            <span class="badge ${isOverseas ? "badge-soft" : "badge-blue"}">${esc(campBadge)}</span>
+          </div>
         </div>
 
         <div class="ce-vw-model-banner">
@@ -1729,15 +1756,31 @@ window.ConceptExtended = (() => {
   }
 
   function renderEcosystem(container) {
+    const domesticAnchors = DOMESTIC_VENDORS.map((v, i) => ({ id: `ce-eco-d-${i}`, name: v.vendor, overseas: false }));
+    const overseasAnchors = OVERSEAS_VENDORS.map((v, i) => ({ id: `ce-eco-o-${i}`, name: v.vendor, overseas: true }));
+    const allAnchors = [...domesticAnchors, ...overseasAnchors];
+
     container.innerHTML = `
       <div class="ce-guide-stack">
         <div class="panel ce-ext-panel">
+          <nav class="ce-eco-jump-bar" id="ceEcoIndexTop" aria-label="厂商快速跳转目录">
+            <span class="ce-eco-jump-label">厂商直达</span>
+            <div class="ce-eco-jump-list">
+              ${allAnchors
+                .map(
+                  (a) =>
+                    `<button type="button" class="ce-eco-jump-pill ${a.overseas ? "is-overseas" : ""}" data-eco-jump="${esc(a.id)}">${esc(a.name)}</button>`
+                )
+                .join("")}
+            </div>
+          </nav>
+
           <div class="ce-camp-section">
             <div class="ce-camp-header">
               <h3>国产主流大模型、官方 Agent 平台与知名软件</h3>
             </div>
             <div class="ce-vendor-stack">
-              ${DOMESTIC_VENDORS.map((v) => _renderVendorRowCard(v, "国产阵营", false)).join("")}
+              ${DOMESTIC_VENDORS.map((v, i) => _renderVendorRowCard(v, "国产阵营", false, `ce-eco-d-${i}`)).join("")}
             </div>
           </div>
 
@@ -1747,12 +1790,29 @@ window.ConceptExtended = (() => {
               <span class="sub-hint">一行一厂全景梳理 · 前沿推理、原生多模态与 Agent 工程生态风向标</span>
             </div>
             <div class="ce-vendor-stack">
-              ${OVERSEAS_VENDORS.map((v) => _renderVendorRowCard(v, "海外巨头", true)).join("")}
+              ${OVERSEAS_VENDORS.map((v, i) => _renderVendorRowCard(v, "海外巨头", true, `ce-eco-o-${i}`)).join("")}
             </div>
           </div>
         </div>
       </div>
     `;
+
+    container.querySelectorAll("[data-eco-jump]").forEach((btn) => {
+      btn.onclick = () => {
+        const target = document.getElementById(btn.dataset.ecoJump);
+        if (target && typeof target.scrollIntoView === "function") {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+    });
+    container.querySelectorAll("[data-eco-back]").forEach((btn) => {
+      btn.onclick = () => {
+        const topEl = document.getElementById("ceEcoIndexTop");
+        if (topEl && typeof topEl.scrollIntoView === "function") {
+          topEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+    });
   }
 
   return {

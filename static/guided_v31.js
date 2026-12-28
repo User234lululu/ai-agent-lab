@@ -605,13 +605,16 @@ window.GuidedV31 = (() => {
           <div class="gv31-purpose-line">实训目的：通过真实校园与办公任务，带你从「管住 AI 不瞎编」循序掌握「写指令、查校规、配工具、人工复核」的可靠用 AI 方法。</div>
         </div>
 
-        <nav class="gv31-nav" aria-label="六项引导实训导航">
-          <span class="dock-liquid-pill gv31-nav-liquid" id="gvNavLiquidPill" aria-hidden="true"></span>
-          ${navHtml}
-          <button type="button" class="gv31-nav-btn gv31-nav-summary ${st.activeView === "summary" ? "active" : ""}" data-gv-nav="summary">
-            <span class="gv31-nav-lbl">六项成果</span>
-          </button>
-        </nav>
+        <div class="gv31-nav-wrap" id="gvNavWrap">
+          <nav class="gv31-nav" id="gvNavScroll" aria-label="六项引导实训导航">
+            <span class="dock-liquid-pill gv31-nav-liquid" id="gvNavLiquidPill" aria-hidden="true"></span>
+            ${navHtml}
+            <button type="button" class="gv31-nav-btn gv31-nav-summary ${st.activeView === "summary" ? "active" : ""}" data-gv-nav="summary">
+              <span class="gv31-nav-lbl">六项成果</span>
+            </button>
+          </nav>
+          <div class="gv31-nav-swipe-hint" id="gvNavSwipeHint" aria-hidden="true">左右滑动切换 6 项步骤 →</div>
+        </div>
 
         <div class="gv31-stage">${bodyHtml}</div>
       </div>
@@ -657,9 +660,9 @@ window.GuidedV31 = (() => {
       `;
     } else if (!t.lastRun) {
       outputInner = `
-        <div class="gv31-state-box">
+        <div class="gv31-state-box gv31-state-idle">
           <div class="gv31-state-title">选择处理方式后，点击运行 AI 整理</div>
-          <div class="gv31-state-sub">系统将按你选定的方式整理左侧三条会议记录。</div>
+          <div class="gv31-state-sub">系统将按你选定的方式整理三条会议记录。</div>
         </div>
       `;
     } else if (t.compareOpen && t.history.length >= 2) {
@@ -720,7 +723,7 @@ window.GuidedV31 = (() => {
     return `
       <header class="gv31-head">
         <h2 class="gv31-title">用 AI 整理项目分工</h2>
-        <p class="gv31-action-line">这份分工表里有一项还没定负责人和时间。先在右侧选择 AI 怎么处理未确定的信息，再点「运行 AI 整理」。</p>
+        <p class="gv31-action-line">这份分工表里有一项还没定负责人和时间。先选择 AI 怎么处理未确定的信息，再点「运行 AI 整理」。</p>
         <div class="gv31-goal-box">
           <span class="gv31-goal-tag">具体要求</span>
           <span class="gv31-goal-text">交给项目组的表格要<strong>保留全部 3 项工作</strong>；没有确定负责人和截止时间的项，要标为<strong>「待确认」</strong>，不要让 AI 自己猜。</span>
@@ -871,7 +874,7 @@ window.GuidedV31 = (() => {
     } else if (t.error) {
       outHtml = `<div class="gv31-state-box gv31-is-error"><div class="gv31-state-title">本次没有生成成功，请重新生成</div><div class="gv31-state-sub">${esc(t.error.message)}</div></div>`;
     } else if (!t.lastRun) {
-      outHtml = `<div class="gv31-state-box"><div class="gv31-state-title">选好左侧三项后，点击「运行 AI」</div><div class="gv31-state-sub">右侧会按你组合出的指令整理会议记录。</div></div>`;
+      outHtml = `<div class="gv31-state-box"><div class="gv31-state-title">选好三项配置后，点击「运行 AI」</div><div class="gv31-state-sub">这里会按你组合出的指令整理会议记录。</div></div>`;
     } else {
       outHtml = `
         ${isStale ? `<div class="gv31-banner gv31-banner-warn">指令已变更，请重新运行。下方仍是上一版指令的结果。</div>` : ""}
@@ -884,7 +887,7 @@ window.GuidedV31 = (() => {
     return `
       <header class="gv31-head">
         <h2 class="gv31-title">组合一条可复用的 AI 指令</h2>
-        <p class="gv31-action-line">先在左侧选好输出形式、提取字段和不确定信息处理方式，再点「运行 AI」查看生成结果。</p>
+        <p class="gv31-action-line">先选好输出形式、提取字段和不确定信息处理方式，再点「运行 AI」查看生成结果。</p>
         <div class="gv31-goal-box">
           <span class="gv31-goal-tag">具体要求</span>
           <span class="gv31-goal-text">组合出一条下次也能直接用的指令：要求 AI 输出<strong>三列分工表</strong>，并把没确定的字段标为<strong>「待确认」</strong>。</span>
@@ -1002,7 +1005,7 @@ window.GuidedV31 = (() => {
         <p class="gv31-action-line">先点「生成两版候选周报」，再分别采用有原文依据的片段，最后点「核对周报」。</p>
         <div class="gv31-goal-box">
           <span class="gv31-goal-tag">具体要求</span>
-          <span class="gv31-goal-text">对照左侧最新进度，从两版候选稿中挑出<strong>完全符合事实、没有夸大或脑补</strong>的片段拼成最终周报。</span>
+          <span class="gv31-goal-text">对照最新进度材料，从两版候选稿中挑出<strong>完全符合事实、没有夸大或脑补</strong>的片段拼成最终周报。</span>
         </div>
       </header>
 
@@ -1037,7 +1040,7 @@ window.GuidedV31 = (() => {
             !hasDrafts
               ? `<div class="gv31-state-box">
                   <div class="gv31-state-title">尚未生成候选周报</div>
-                  <div class="gv31-state-sub">点击左侧「生成两版候选周报」，再从候选稿 1 和候选稿 2 中挑选符合原文的句子。</div>
+                  <div class="gv31-state-sub">先点击「生成两版候选周报」，再从候选稿 1 和候选稿 2 中挑选符合原文的句子。</div>
                 </div>`
               : `
                 <div class="gv31-seg-group">
@@ -1229,7 +1232,7 @@ window.GuidedV31 = (() => {
           ${docWarn ? `<div class="gv31-feedback warn">${esc(docWarn)}</div>` : ""}
 
           <div class="gv31-ctrl-block">
-            <div class="gv31-ctrl-label">已选条款依据（点击左侧条款加入或取消）</div>
+            <div class="gv31-ctrl-label">已选条款依据（点击校规条款加入或取消）</div>
             ${
               chosenClauses.length
                 ? `<div class="gv31-chip-list">${chosenClauses.map((c) => `<span class="gv31-badge gv31-badge-blue">${esc(c.readableLabel)}</span>`).join("")}</div>`
@@ -1299,7 +1302,7 @@ window.GuidedV31 = (() => {
     const diag = [];
     if (hasRules && !hasGpa) diag.push("有门槛，缺少个人成绩。请补充「绩点计算」。");
     if (hasGpa && !hasRules) diag.push("有个人成绩，缺少适用门槛。请补充「校规检索」。");
-    if (!hasRules && !hasGpa) diag.push("请先从左侧添加查评奖门槛和算个人成绩所需的工具。");
+    if (!hasRules && !hasGpa) diag.push("请先添加查评奖门槛和算个人成绩所需的工具。");
     extraTools.forEach((en) => {
       const meta = TOOL_ITEMS_T5.find((x) => x.name === en);
       if (meta?.whyIrrelevant) diag.push(`「${meta.label}」：${meta.whyIrrelevant}`);
@@ -1318,7 +1321,7 @@ window.GuidedV31 = (() => {
     return `
       <header class="gv31-head">
         <h2 class="gv31-title">给 AI 助手配置工具</h2>
-        <p class="gv31-action-line">先从左侧把需要的工具添加到「我的流程」，排好顺序后点「运行工具流程」执行核验。</p>
+        <p class="gv31-action-line">先将需要的工具添加到「我的流程」，排好顺序后点「运行工具流程」执行核验。</p>
         <div class="gv31-goal-box">
           <span class="gv31-goal-tag">具体要求</span>
           <span class="gv31-goal-text">只添加核验奖学金所需的<strong>「校规检索」与「绩点计算」</strong>，不要加入与评奖无关的多余工具。</span>
@@ -1377,7 +1380,7 @@ window.GuidedV31 = (() => {
                       `;
                     })
                     .join("")
-                : `<div class="gv31-flow-empty">当前未添加工具，请从左侧点击「添加」</div>`
+                : `<div class="gv31-flow-empty">当前未添加工具，请从工具列表中点击「添加」</div>`
             }
             <div class="gv31-flow-node fixed"><span>终点</span><strong>根据证据形成答复</strong></div>
           </div>
@@ -1497,7 +1500,7 @@ window.GuidedV31 = (() => {
     return `
       <header class="gv31-head">
         <h2 class="gv31-title">核验奖学金参评条件</h2>
-        <p class="gv31-action-line">先点「运行核验」获取校规、成绩与 AI 初稿，在右侧逐项核对初判，再查看补充材料更新结论。</p>
+        <p class="gv31-action-line">先点「运行核验」获取校规、成绩与 AI 初稿，逐项核对初判后，再查看补充材料更新结论。</p>
         <div class="gv31-goal-box">
           <span class="gv31-goal-tag">具体要求</span>
           <span class="gv31-goal-text">不盲信 AI 初稿：<strong>有证据的项判达标，缺材料的项先判「待核实」</strong>，拿到学院补充材料后再下最终结论。</span>
@@ -1559,7 +1562,7 @@ window.GuidedV31 = (() => {
 
           ${
             !hasRun
-              ? `<div class="gv31-state-box"><div class="gv31-state-title">请先点击左侧「运行核验」</div></div>`
+              ? `<div class="gv31-state-box"><div class="gv31-state-title">请先点击「运行核验」</div></div>`
               : `
                 <div class="gv31-ctrl-label">第一阶段 · 基于现有证据初判</div>
                 <div class="gv31-audit-list">
@@ -1608,7 +1611,7 @@ window.GuidedV31 = (() => {
                         t.finalChecked
                           ? finalPassed
                             ? `<div class="gv31-feedback ok" style="margin-top:10px;">两项补证已重新确认（专业前 12% 满足前 15%，无处分证明已核实）。</div>`
-                            : `<div class="gv31-feedback warn" style="margin-top:10px;">请对照左侧补充材料更新标红行的状态。</div>`
+                            : `<div class="gv31-feedback warn" style="margin-top:10px;">请对照补充材料更新标红行的状态。</div>`
                           : ""
                       }
                     `
@@ -1741,6 +1744,19 @@ window.GuidedV31 = (() => {
 
   let _lastGvNavState = null;
 
+  function updateGvNavOverflowCues(nav) {
+    const wrap = mountEl?.querySelector("#gvNavWrap");
+    const hint = mountEl?.querySelector("#gvNavSwipeHint");
+    if (!nav || !wrap) return;
+    const maxScroll = Math.max(0, nav.scrollWidth - nav.clientWidth);
+    const hasOverflow = maxScroll > 4;
+    wrap.classList.toggle("has-left-fade", hasOverflow && nav.scrollLeft > 4);
+    wrap.classList.toggle("has-right-fade", hasOverflow && nav.scrollLeft < maxScroll - 4);
+    if (hint) {
+      hint.classList.toggle("is-visible", hasOverflow);
+    }
+  }
+
   function syncGvNavLiquidPill() {
     const nav = mountEl?.querySelector(".gv31-nav");
     const pill = mountEl?.querySelector("#gvNavLiquidPill");
@@ -1755,6 +1771,18 @@ window.GuidedV31 = (() => {
       view: st.activeView,
     };
     if (!nextRect.width || !nextRect.height) return;
+
+    // Auto-scroll active step into visible center on narrow mobile screens
+    const maxScroll = Math.max(0, nav.scrollWidth - nav.clientWidth);
+    if (maxScroll > 4) {
+      const targetScroll = Math.max(
+        0,
+        Math.min(maxScroll, activeBtn.offsetLeft - (nav.clientWidth - activeBtn.offsetWidth) / 2)
+      );
+      nav.scrollLeft = targetScroll;
+    }
+    updateGvNavOverflowCues(nav);
+    nav.onscroll = () => updateGvNavOverflowCues(nav);
 
     const reduceMotion = document.body.classList.contains("pref-reduced-motion");
     const changed = Boolean(_lastGvNavState && _lastGvNavState.view !== nextRect.view && !reduceMotion);

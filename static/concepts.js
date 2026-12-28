@@ -478,13 +478,15 @@ window.ConceptExplorer = (() => {
     root.innerHTML = `
       <div class="panel concept-map-panel">
         <div class="concept-nav-header">
-          <div class="ce-layer-tabs" id="ceLayerTabs" role="tablist" aria-label="通识学习分区">
-            <span class="ce-liquid-pill" id="ceLiquidPill" aria-hidden="true"></span>
-            <button type="button" class="ce-layer-btn active" data-layer="core" role="tab">核心骨架</button>
-            <button type="button" class="ce-layer-btn" data-layer="ext" role="tab">工程延伸</button>
-            <button type="button" class="ce-layer-btn" data-layer="glossary" role="tab">AI 词典</button>
-            <button type="button" class="ce-layer-btn" data-layer="api_guide" role="tab">API 配置指南</button>
-            <button type="button" class="ce-layer-btn" data-layer="ecosystem" role="tab">国内外生态</button>
+          <div class="ce-layer-tabs-wrap" id="ceLayerTabsWrap">
+            <div class="ce-layer-tabs" id="ceLayerTabs" role="tablist" aria-label="通识学习分区">
+              <span class="ce-liquid-pill" id="ceLiquidPill" aria-hidden="true"></span>
+              <button type="button" class="ce-layer-btn active" data-layer="core" role="tab">核心骨架</button>
+              <button type="button" class="ce-layer-btn" data-layer="ext" role="tab">工程延伸</button>
+              <button type="button" class="ce-layer-btn" data-layer="glossary" role="tab">AI 词典</button>
+              <button type="button" class="ce-layer-btn" data-layer="api_guide" role="tab">API 配置指南</button>
+              <button type="button" class="ce-layer-btn" data-layer="ecosystem" role="tab">国内外生态</button>
+            </div>
           </div>
           <div class="concept-title-row">
             <div>
@@ -522,11 +524,25 @@ window.ConceptExplorer = (() => {
       if (!btn) return;
       switchLayer(btn.dataset.layer);
     };
+    const updateLayerFade = () => {
+      const wrap = document.getElementById("ceLayerTabsWrap");
+      if (!wrap || !tabsEl) return;
+      const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+      wrap.classList.toggle("has-left-fade", maxScroll > 4 && tabsEl.scrollLeft > 4);
+      wrap.classList.toggle("has-right-fade", maxScroll > 4 && tabsEl.scrollLeft < maxScroll - 4);
+    };
+    tabsEl.addEventListener("scroll", updateLayerFade, { passive: true });
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(() => syncLiquidPill(false));
+      const ro = new ResizeObserver(() => {
+        syncLiquidPill(false);
+        updateLayerFade();
+      });
       ro.observe(tabsEl);
     }
-    window.addEventListener("resize", () => syncLiquidPill(false));
+    window.addEventListener("resize", () => {
+      syncLiquidPill(false);
+      updateLayerFade();
+    });
     tabsEl.addEventListener("keydown", (e) => {
       const btns = Array.from(tabsEl.querySelectorAll("[data-layer]"));
       const curIdx = btns.findIndex((b) => b.dataset.layer === internal.activeLayer);
@@ -735,6 +751,22 @@ window.ConceptExplorer = (() => {
     pill.style.height = `${h}px`;
     pill.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     pill.style.opacity = "1";
+
+    // Auto-scroll active concept tab into view on mobile single-row scroller
+    const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+    if (maxScroll > 4) {
+      const targetLeft = Math.max(0, Math.min(maxScroll, left - (tabsEl.clientWidth - w) / 2));
+      if (typeof tabsEl.scrollTo === "function") {
+        tabsEl.scrollTo({ left: targetLeft, behavior: shouldAnimate ? "smooth" : "auto" });
+      } else {
+        tabsEl.scrollLeft = targetLeft;
+      }
+      const wrap = document.getElementById("ceLayerTabsWrap");
+      if (wrap) {
+        wrap.classList.toggle("has-left-fade", targetLeft > 4);
+        wrap.classList.toggle("has-right-fade", targetLeft < maxScroll - 4);
+      }
+    }
 
     if (shouldAnimate) {
       pill.classList.remove("is-squish");
